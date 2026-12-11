@@ -94,7 +94,14 @@ export interface AgentSession {
   id: string;
   agent: "claude" | "codex";
   project: string;
-  state: "running" | "done" | "stale";
+  state: "running" | "waiting" | "done" | "stale";
+  detail: string;
+}
+
+export interface Presence {
+  fullscreen: boolean;
+  microphone: string[];
+  camera: string[];
 }
 
 export interface WindowsNotification {
@@ -176,6 +183,13 @@ export const native = {
   restoreBackup: (source: string) => invoke<void>("restore_backup", { source }),
   recentFiles: (kind: "screenshots" | "downloads") => invoke<RecentFile[]>("list_recent_files", { kind }),
   setClipboardWatch: (enabled: boolean) => invoke<void>("set_clipboard_watch", { enabled }),
+  presence: () => invoke<Presence>("get_presence"),
+  setFullscreenHide: (enabled: boolean) => invoke<void>("set_fullscreen_hide", { enabled }),
+  openAgentProject: (id: string) => invoke<void>("open_agent_project", { id }),
+  stashFiles: (paths: string[]) => invoke<RecentFile[]>("stash_files", { paths }),
+  openFile: (path: string, reveal = false) => invoke<boolean>("open_file", { path, reveal }),
+  activeDownloads: () => invoke<{ name: string; sizeBytes: number }[]>("active_downloads"),
+  nextMeeting: () => invoke<{ title: string; startsAt: number; location: string } | null>("next_meeting"),
   agentActivity: () => invoke<AgentSession[]>("get_agent_activity"),
   agentUsage: (since: string) => invoke<AgentUsage>("get_agent_usage", { since }),
   windowsNotifications: () => invoke<{ source: "api" | "database"; items: WindowsNotification[] }>("get_windows_notifications"),

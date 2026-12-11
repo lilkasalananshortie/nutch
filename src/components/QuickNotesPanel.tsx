@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Icon } from "./ui/Icon";
 import { useQuickNotes } from "../hooks/useQuickNotes";
 import type { QuickNote } from "../lib/native";
 
@@ -65,13 +66,13 @@ export function QuickNotesPanel({ onBack }: { onBack: () => void }) {
   return (
     <section className="notes-panel">
       <header className="panel-header notes-header">
-        <button className="back-button" onClick={onBack} aria-label="Back to system controls">←</button>
+        <button className="back-button" onClick={onBack} aria-label="Back to system controls"><Icon name="back" size="small" /></button>
         <div><h1>Quick Notes</h1><p>Saved locally on this PC</p></div>
-        <button className="new-note-button" onClick={() => void createNote()} aria-label="Create a new note">＋</button>
+        <button className="new-note-button" onClick={() => void createNote()} aria-label="Create a new note"><Icon name="plus" size="small" /></button>
       </header>
       <div className="notes-list">
         {loading && <p className="notes-empty">Loading notes…</p>}
-        {!loading && notes.length === 0 && <div className="notes-empty"><span>✎</span><strong>No notes yet</strong><small>Capture a thought without leaving Nutch.</small><button onClick={() => void createNote()}>New Note</button></div>}
+        {!loading && notes.length === 0 && <div className="notes-empty"><span><Icon name="notes" size="normal" /></span><strong>No notes yet</strong><small>Capture a thought without leaving Nutch.</small><button onClick={() => void createNote()}>New Note</button></div>}
         {notes.map((note) => (
           <button className="note-row" key={note.id} onClick={() => setSelectedId(note.id)}>
             <strong>{note.title.trim() || "New Note"}</strong>

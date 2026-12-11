@@ -5,6 +5,7 @@ import { LiveActivityProvider } from "./stores/liveActivity";
 import { FocusProvider } from "./stores/focus";
 import { TimerProvider } from "./stores/timer";
 import { ClipboardProvider } from "./stores/clipboard";
+import { StashProvider } from "./stores/stash";
 import "@fontsource/inter-tight/400.css";
 import "@fontsource/inter-tight/500.css";
 import "@fontsource/inter-tight/600.css";
@@ -17,7 +18,7 @@ export default function App() {
       <NotificationProvider>
         <LiveActivityProvider>
           <FocusProvider>
-            <TimerProvider><ClipboardProvider><Notch /></ClipboardProvider></TimerProvider>
+            <TimerProvider><ClipboardProvider><StashProvider><Notch /></StashProvider></ClipboardProvider></TimerProvider>
           </FocusProvider>
         </LiveActivityProvider>
       </NotificationProvider>

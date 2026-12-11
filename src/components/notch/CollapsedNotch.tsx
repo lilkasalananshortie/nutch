@@ -1,12 +1,11 @@
 import { BatteryStatus } from "../BatteryStatus";
 import { Clock } from "../Clock";
+import { chooseSlots } from "./idleSlots";
 import { Icon } from "../ui/Icon";
 import { agentName } from "../../hooks/useAgentActivity";
-import type { AgentSession, AppSettings, BatteryStatus as Battery, MediaStatus } from "../../lib/native";
+import type { AgentSession, AppSettings, Presence, BatteryStatus as Battery, MediaStatus } from "../../lib/native";
 import type { LiveActivity } from "../../stores/liveActivity";
 
-// Short-lived alerts (reminders, volume feedback, agent finished) take over the left slot so they get seen.
-const URGENT_PRIORITY = 70;
 
 function CompactMedia({ media, privacyMode }: { media: MediaStatus; privacyMode: boolean }) {
   const progress = media.durationSeconds > 0 ? Math.min(100, media.positionSeconds / media.durationSeconds * 100) : 0;
@@ -19,25 +18,26 @@ function CompactMedia({ media, privacyMode }: { media: MediaStatus; privacyMode:
 }
 
 function ActivityLabel({ activity, privacyMode }: { activity: LiveActivity; privacyMode: boolean }) {
-  return <><span className="context-mark" /><span className="collapsed-activity"><strong>{privacyMode ? "Activity" : activity.title}</strong>{activity.detail && !privacyMode && <small>{activity.detail}</small>}</span></>;
+  return <>{activity.source === "download" || activity.source === "meeting" ? <span className="activity-icon"><Icon name={activity.source === "meeting" ? "today" : "download"} size="small" /></span> : <span className="context-mark" />}<span className="collapsed-activity"><strong>{privacyMode ? "Activity" : activity.title}</strong>{activity.detail && !privacyMode && <small>{activity.detail}</small>}</span></>;
 }
 
-function AgentChip({ agents }: { agents: AgentSession[] }) {
-  const label = agents.length === 1 ? agentName(agents[0].agent) : `${agents.length} agents`;
-  return <span className={`agent-chip agent-${agents.length === 1 ? agents[0].agent : "many"}`} role="status" aria-label={`${label} working${agents.length === 1 ? ` in ${agents[0].project}` : ""}`} title={agents.map((a) => `${agentName(a.agent)} · ${a.project}`).join("\n")}>{agents.length === 1 ? <Icon name={agents[0].agent} size="small" /> : <span className="agent-icons"><Icon name="claude" size="small" /><Icon name="codex" size="small" /></span>}<span>{label}</span></span>;
+function AgentChip({ agents, onAgent }: { agents: AgentSession[]; onAgent: (id: string) => void }) {
+  const waiting = agents.find((a) => a.state === "waiting");
+  const lead = waiting ?? agents[0];
+  const label = waiting ? `${agentName(waiting.agent)} needs you` : agents.length === 1 ? agentName(lead.agent) : `${agents.length} agents`;
+  return <button type="button" className={`agent-chip agent-${agents.length === 1 || waiting ? lead.agent : "many"} ${waiting ? "is-waiting" : ""}`} aria-label={`${label} · ${lead.detail} in ${lead.project}. Open project folder`} title={agents.map((a) => `${agentName(a.agent)} · ${a.project} · ${a.state === "waiting" ? "needs you" : a.detail}`).join("\n")} onClick={(event) => { event.stopPropagation(); onAgent(lead.id); }}>{agents.length === 1 || waiting ? <Icon name={lead.agent} size="small" /> : <span className="agent-icons"><Icon name="claude" size="small" /><Icon name="codex" size="small" /></span>}<span>{label}</span></button>;
 }
 
-export function CollapsedNotch({ format, battery, unreadCount, activity, media, agents, minimalIdle, privacyMode }: { format: AppSettings["timeFormat"]; battery: Battery | null; unreadCount: number; activity: LiveActivity | null; media: MediaStatus | null; agents: AgentSession[]; minimalIdle: boolean; privacyMode: boolean }) {
+export function CollapsedNotch({ format, battery, unreadCount, activity, media, agents, onAgent, privacy, minimalIdle, privacyMode }: { format: AppSettings["timeFormat"]; battery: Battery | null; unreadCount: number; activity: LiveActivity | null; media: MediaStatus | null; agents: AgentSession[]; onAgent: (id: string) => void; privacy: Presence; minimalIdle: boolean; privacyMode: boolean }) {
   const hasMedia = !!media?.available;
-  const otherActivity = activity && activity.kind !== "media" ? activity : null;
-  const urgent = otherActivity && otherActivity.priority >= URGENT_PRIORITY ? otherActivity : null;
-  // Background media keeps the left slot; a running Focus or Timer moves to the right as a small pill.
-  const left = urgent ? <ActivityLabel activity={urgent} privacyMode={privacyMode} /> : hasMedia ? <CompactMedia media={media} privacyMode={privacyMode} /> : otherActivity ? <ActivityLabel activity={otherActivity} privacyMode={privacyMode} /> : <span className="context-mark idle-mark" />;
-  const sidePill = !urgent && hasMedia && otherActivity ? otherActivity : null;
-  const right = agents.length > 0 ? <AgentChip agents={agents} /> : sidePill ? <span className="side-pill"><span className="context-mark" />{privacyMode ? "Active" : `${sidePill.title}${sidePill.detail ? ` ${sidePill.detail}` : ""}`}</span> : null;
+  const slots = chooseSlots(activity, hasMedia, agents.length, minimalIdle);
+  const left = slots.left.type === "activity" ? <ActivityLabel activity={slots.left.activity} privacyMode={privacyMode} /> : slots.left.type === "media" ? <CompactMedia media={media!} privacyMode={privacyMode} /> : <span className="context-mark idle-mark" />;
+  const pill = slots.right.type === "pill" ? slots.right.activity : null;
+  const right = slots.right.type === "agents" ? <AgentChip agents={agents} onAgent={onAgent} /> : pill ? <span className="side-pill"><span className="context-mark" />{privacyMode ? "Active" : `${pill.title}${pill.detail ? ` ${pill.detail}` : ""}`}</span> : null;
+  if (minimalIdle) return <div className="collapsed-content minimal"><div className="collapsed-context" /><div className="collapsed-time"><Clock format={format} /></div><div className="collapsed-status" /></div>;
   return <div className="collapsed-content">
     <div className="collapsed-context">{left}</div>
-    <div className="collapsed-time"><Clock format={format} /></div>
-    <div className="collapsed-status">{right}{!minimalIdle && unreadCount > 0 && <span className="unread-pill" aria-label={`${unreadCount} unread notifications`}>{Math.min(unreadCount, 9)}</span>}{!minimalIdle && !right && <BatteryStatus battery={battery} />}</div>
+    <div className="collapsed-time"><Clock format={format} />{privacy.microphone.length > 0 && <span className="privacy-dot mic" role="img" aria-label={`Microphone in use by ${privacy.microphone.join(", ")}`} title={`Microphone · ${privacy.microphone.join(", ")}`} />}{privacy.camera.length > 0 && <span className="privacy-dot cam" role="img" aria-label={`Camera in use by ${privacy.camera.join(", ")}`} title={`Camera · ${privacy.camera.join(", ")}`} />}</div>
+    <div className="collapsed-status">{right}{!minimalIdle && unreadCount > 0 && <span className="unread-pill" aria-label={`${unreadCount} unread notifications`}>{Math.min(unreadCount, 9)}</span>}{slots.right.type === "battery" && <BatteryStatus battery={battery} />}</div>
   </div>;
 }

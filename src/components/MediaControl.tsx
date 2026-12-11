@@ -1,5 +1,7 @@
+import type { CSSProperties } from "react";
 import type { MediaStatus } from "../lib/native";
 import { Icon } from "./ui/Icon";
+import { useArtTint } from "../hooks/useArtTint";
 
 function transportIcon(kind: "previous" | "play" | "pause" | "next") {
   if (kind === "previous") return <path d="M6 5h2v14H6V5Zm3 7 9-7v14l-9-7Z" />;
@@ -13,11 +15,12 @@ function TransportButton({ kind, disabled, onClick, label }: { kind: "previous" 
 }
 
 export function MediaControl({ media, error, onControl }: { media: MediaStatus | null; error: boolean; onControl: (action: "toggle" | "next" | "previous") => void }) {
+  const tint = useArtTint(media?.available ? media.artworkDataUrl : null);
   if (error) return <section className="media-card media-empty"><span>Media session unavailable</span></section>;
   if (!media?.available) return <section className="media-card media-empty"><span>No media playing</span><small>Start playback in a supported Windows app</small></section>;
   const progress = media.durationSeconds > 0 ? Math.min(100, media.positionSeconds / media.durationSeconds * 100) : 0;
   const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-  return <section className="media-card media-hero" aria-label="Windows media controls">
+  return <section className="media-card media-hero" aria-label="Windows media controls" style={tint ? { "--art-tint": tint } as CSSProperties : undefined}>
     <div className="media-top"><div className="media-art">{media.artworkDataUrl ? <img src={media.artworkDataUrl} alt="" /> : <Icon name="music" size="large" />}</div>
     <div className="media-details"><span className="media-eyebrow">{media.playing ? "Now playing" : "Paused"}{media.source ? ` · ${media.source}` : ""}</span><strong title={media.title}>{media.title || "Unknown title"}</strong><span title={media.artist}>{media.artist || "Windows media"}</span></div></div>
     <div className="media-progress"><i style={{ width: `${progress}%` }} /></div>

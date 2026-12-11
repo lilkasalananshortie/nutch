@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { Icon } from "./ui/Icon";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import { DEFAULT_SETTINGS, native, type DisplayInfo } from "../lib/native";
@@ -65,7 +66,7 @@ export function SettingsPanel({ onBack, onSetup, onDiagnostics }: { onBack: () =
   return (
     <div className="settings-panel">
       <header className="panel-header">
-        <button className="back-button" onClick={onBack} aria-label="Back to system controls">←</button>
+        <button className="back-button" onClick={onBack} aria-label="Back to system controls"><Icon name="back" size="small" /></button>
         <div><h1>Settings</h1><p>Personalize Nutch</p></div>
       </header>
       <div className="settings-list">
@@ -80,7 +81,7 @@ export function SettingsPanel({ onBack, onSetup, onDiagnostics }: { onBack: () =
       <div className="setting-row"><span><strong>Presentation mode</strong><small>Keep routine alerts quiet while presenting</small></span><Toggle label="Presentation mode" checked={settings.presentationMode} onChange={(value) => void update({ presentationMode: value })} /></div>
         <div className="setting-row"><span><strong>Privacy mode</strong><small>Hide song and activity titles on the surface</small></span><Toggle label="Privacy mode" checked={settings.privacyMode} onChange={(value) => void update({ privacyMode: value })} /></div>
         <div className="setting-row"><span><strong>Profile</strong><small>Apply a quiet, work, study, gaming, or presentation policy</small></span><div className="segmented profile-segmented" role="group" aria-label="Nutch profile"><button className={settings.profile === "default" ? "selected" : ""} onClick={() => applyProfile("default")}>Default</button><button className={settings.profile === "work" ? "selected" : ""} onClick={() => applyProfile("work")}>Work</button><button className={settings.profile === "study" ? "selected" : ""} onClick={() => applyProfile("study")}>Study</button><button className={settings.profile === "gaming" ? "selected" : ""} onClick={() => applyProfile("gaming")}>Gaming</button><button className={settings.profile === "presentation" ? "selected" : ""} onClick={() => applyProfile("presentation")}>Present</button></div></div>
-        <div className="setting-row"><span><strong>Fullscreen behavior</strong><small>Choose the future fullscreen policy</small></span><div className="segmented" role="group" aria-label="Fullscreen behavior"><button className={settings.fullscreenBehavior === "show" ? "selected" : ""} onClick={() => void update({ fullscreenBehavior: "show" })}>Show</button><button className={settings.fullscreenBehavior === "minimal" ? "selected" : ""} onClick={() => void update({ fullscreenBehavior: "minimal" })}>Minimal</button><button className={settings.fullscreenBehavior === "hide" ? "selected" : ""} onClick={() => void update({ fullscreenBehavior: "hide" })}>Hide</button></div></div>
+        <div className="setting-row"><span><strong>Fullscreen behavior</strong><small>When a game or video fills the screen</small></span><div className="segmented" role="group" aria-label="Fullscreen behavior"><button className={settings.fullscreenBehavior === "show" ? "selected" : ""} onClick={() => void update({ fullscreenBehavior: "show" })}>Show</button><button className={settings.fullscreenBehavior === "minimal" ? "selected" : ""} onClick={() => void update({ fullscreenBehavior: "minimal" })}>Minimal</button><button className={settings.fullscreenBehavior === "hide" ? "selected" : ""} onClick={() => void update({ fullscreenBehavior: "hide" })}>Hide</button></div></div>
         <label className="setting-row"><span><strong>Display</strong><small>Choose where Nutch appears</small></span><select className="monitor-select" value={settings.monitorId} onChange={(event) => void update({ monitorId: event.target.value })}><option value="primary">Primary display</option>{monitors.filter((monitor) => !monitor.primary).map((monitor) => <option key={monitor.id} value={monitor.id}>{monitor.name} · {monitor.width}×{monitor.height}</option>)}</select></label>
         <div className="setting-row"><span><strong>Media controls</strong><small>Windows playback and artwork</small></span><Toggle label="Show media controls" checked={settings.showMedia} onChange={(value) => void update({ showMedia: value })} /></div>
         <div className="setting-row"><span><strong>System widgets</strong><small>CPU and memory meters</small></span><Toggle label="Show system widgets" checked={settings.showSystemStats} onChange={(value) => void update({ showSystemStats: value })} /></div>

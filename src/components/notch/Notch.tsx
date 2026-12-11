@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type WheelEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { sendNotification } from "@tauri-apps/plugin-notification";
 import { register, unregister } from "@tauri-apps/plugin-global-shortcut";
 import { useBattery } from "../../hooks/useBattery";
@@ -7,7 +8,7 @@ import { useMediaSession } from "../../hooks/useMediaSession";
 import { useNotchGeometry, type NotchView } from "../../hooks/useNotchGeometry";
 import { usePlanner } from "../../hooks/usePlanner";
 import { agentName, useAgentActivity } from "../../hooks/useAgentActivity";
-import { native } from "../../lib/native";
+import { native, type Presence } from "../../lib/native";
 import { useFocus } from "../../stores/focus";
 import { useLiveActivity } from "../../stores/liveActivity";
 import { useNotifications } from "../../stores/notifications";
@@ -24,7 +25,8 @@ import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import { TimerPanel } from "../TimerPanel";
 import { QuickCapture } from "../QuickCapture";
 import { TodayPanel } from "../TodayPanel";
-import { ShelfPanel } from "../ShelfPanel";
+import { ShelfPanel, type ShelfTab } from "../ShelfPanel";
+import { useStash } from "../../stores/stash";
 import { CollapsedNotch } from "./CollapsedNotch";
 import { ExpandedNotch } from "./ExpandedNotch";
 
@@ -44,6 +46,10 @@ export function Notch() {
   const { unreadCount, addNotification } = useNotifications();
   const [expanded, setExpanded] = useState(false);
   const [view, setView] = useState<NotchView>("main");
+  const [shelfTab, setShelfTab] = useState<ShelfTab>("screenshots");
+  const [dropping, setDropping] = useState(false);
+  const stash = useStash();
+  const downloads = useRef<Map<string, number>>(new Map());
   const collapseTimer = useRef(0);
   const lowBatteryAlerted = useRef(false);
   const reminded = useRef<Record<string, number>>(loadReminderState());
@@ -52,16 +58,78 @@ export function Notch() {
     if (ready && !settings.onboardingCompleted) { setView("onboarding"); setExpanded(true); }
   }, [ready, settings.onboardingCompleted]);
 
-  const agents = useAgentActivity((session) => {
-    const title = `${agentName(session.agent)} finished`;
-    const body = `${session.project} is ready for you.`;
+  const announce = (id: string, title: string, body: string, detail: string) => {
     addNotification(title, body);
-    push({ id: `agent-done-${session.id}`, kind: "ai", title, detail: session.project, priority: 92, expiresAt: Date.now() + 12_000 });
+    push({ id, kind: "ai", title, detail, priority: 92, expiresAt: Date.now() + 12_000 });
     if (settings.notificationsEnabled && !settings.doNotDisturb && !settings.presentationMode) {
       try { sendNotification({ title: `Nutch · ${title}`, body }); } catch { /* Native notification is best-effort. */ }
     }
+  };
+  const agents = useAgentActivity({
+    onFinished: (session) => announce(`agent-done-${session.id}`, `${agentName(session.agent)} finished`, `${session.project} is ready for you.`, session.project),
+    onWaiting: (session) => announce(`agent-wait-${session.id}`, `${agentName(session.agent)} needs you`, `${session.project} is waiting for your approval.`, session.project),
   });
-  const collapsedWidth = media.media?.available || agents.length > 0 ? 360 : battery?.available || unreadCount > 0 || activity ? 248 : 220;
+  // Files dragged onto Nutch go to the Shelf stash.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void getCurrentWebview().onDragDropEvent(({ payload }) => {
+      if (payload.type === "enter" || payload.type === "over") { setDropping(true); return; }
+      setDropping(false);
+      if (payload.type !== "drop" || payload.paths.length === 0) return;
+      void stash.add(payload.paths).then((count) => {
+        if (count === 0) return;
+        push({ id: "stash-added", kind: "interaction", title: "Added to Shelf", detail: `${count} ${count === 1 ? "file" : "files"}`, priority: 75, expiresAt: Date.now() + 4_000 });
+        cancelCollapse(); setShelfTab("stash"); setView("shelf"); setExpanded(true);
+      });
+    }).then((fn) => { unlisten = fn; });
+    return () => unlisten?.();
+  }, [stash.add, push]);
+
+  // Browser downloads in progress show as a live activity, then a reminder when they finish.
+  useEffect(() => {
+    const poll = () => native.activeDownloads().then((active) => {
+      const now = new Map(active.map((item) => [item.name, item.sizeBytes]));
+      for (const name of downloads.current.keys()) if (!now.has(name)) {
+        const label = /^Unconfirmed \d+/.test(name) ? "Download finished" : name;
+        addNotification("Download finished", label);
+        push({ id: `download-done-${name}`, kind: "interaction", title: "Download finished", detail: label, priority: 80, expiresAt: Date.now() + 8_000 });
+      }
+      downloads.current = now;
+      if (active.length === 0) { remove("download"); return; }
+      const total = active.reduce((sum, item) => sum + item.sizeBytes, 0);
+      const megabytes = total >= 1024 ** 3 ? `${(total / 1024 ** 3).toFixed(1)} GB` : `${Math.max(0.1, total / 1024 ** 2).toFixed(1)} MB`;
+      upsert({ id: "download", kind: "interaction", title: active.length === 1 ? "Downloading" : `${active.length} downloads`, detail: `${active.length === 1 ? active[0].name : "In progress"} · ${megabytes}`, priority: 35, source: "download" });
+    }).catch(() => undefined);
+    const timer = window.setInterval(poll, 2_000);
+    return () => window.clearInterval(timer);
+  }, [addNotification, push, upsert, remove]);
+  // Next calendar event: a countdown from 15 minutes out, urgent in the last minute.
+  useEffect(() => {
+    let meeting: { title: string; startsAt: number } | null = null;
+    const show = () => {
+      const minutes = meeting ? Math.ceil((meeting.startsAt - Date.now()) / 60_000) : Infinity;
+      if (!meeting || minutes > 15 || minutes < 0) { remove("meeting"); return; }
+      const title = settings.privacyMode ? "Meeting" : meeting.title || "Meeting";
+      upsert({ id: "meeting", kind: "interaction", title: minutes <= 1 ? "Starting now" : `In ${minutes} min`, detail: title, priority: minutes <= 1 ? 85 : 45, source: "meeting" });
+    };
+    const load = () => native.nextMeeting().then((value) => { meeting = value; show(); }).catch(() => undefined);
+    void load();
+    const loader = window.setInterval(load, 5 * 60_000);
+    const ticker = window.setInterval(show, 15_000);
+    return () => { window.clearInterval(loader); window.clearInterval(ticker); };
+  }, [upsert, remove, settings.privacyMode]);
+  const openAgent = (id: string) => void native.openAgentProject(id).catch(() => undefined);
+  const [presence, setPresence] = useState<Presence>({ fullscreen: false, microphone: [], camera: [] });
+  useEffect(() => {
+    let active = true;
+    const poll = () => native.presence().then((value) => { if (active) setPresence(value); }).catch(() => undefined);
+    void poll();
+    const timer = window.setInterval(poll, 2_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+  useEffect(() => { void native.setFullscreenHide(settings.fullscreenBehavior === "hide").catch(() => undefined); }, [settings.fullscreenBehavior]);
+  const minimalIdle = settings.minimalIdleMode || (presence.fullscreen && settings.fullscreenBehavior === "minimal");
+  const collapsedWidth = minimalIdle ? 220 : media.media?.available || agents.length > 0 ? 360 : battery?.available || unreadCount > 0 || activity ? 248 : 220;
   useNotchGeometry(expanded, view, settings.topOffset, settings.monitorId, settings.displayStyle, collapsedWidth, settings.showMedia && (media.media?.available || media.error), settings.showSystemStats);
 
   const cancelCollapse = useCallback(() => window.clearTimeout(collapseTimer.current), []);
@@ -163,9 +231,9 @@ export function Notch() {
     return () => { active = false; void unregister("Alt+Space").catch(() => undefined); void unregister("Alt+N").catch(() => undefined); };
   }, []);
 
-  return <main className={`notch-shell ${expanded ? "expanded" : "collapsed"} view-${view} display-${settings.displayStyle} ${ready ? "ready" : ""}`} onMouseEnter={() => { cancelCollapse(); handleEnter(); }} onMouseLeave={() => { if (view === "main") collapseSoon(); }} onClick={handleClick} onWheel={onWheel} aria-label="Nutch system controls">
-    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} agents={agents} minimalIdle={settings.minimalIdleMode} privacyMode={settings.privacyMode} />}
-    {expanded && view === "main" && <ExpandedNotch format={settings.timeFormat} battery={battery} media={media.media} mediaError={media.error} unreadCount={unreadCount} onVolumeActivity={onVolumeActivity} onMediaControl={(action) => void media.control(action)} onSettings={() => openView("settings")} onNotes={() => openView("notes")} onNotifications={() => openView("notifications")} onPlanner={() => openView("planner")} onSearch={() => openView("search")} onFocus={() => openView("focus")} onTimer={() => openView("timer")} plannerItems={planner.items} agents={agents} onToday={() => openView("today")} onShelf={() => openView("shelf")} />}
+  return <main className={`notch-shell ${expanded ? "expanded" : "collapsed"} view-${view} display-${settings.displayStyle} ${ready ? "ready" : ""} ${dropping ? "is-drop-target" : ""}`} onMouseEnter={() => { cancelCollapse(); handleEnter(); }} onMouseLeave={() => { if (view === "main") collapseSoon(); }} onClick={handleClick} onWheel={onWheel} aria-label="Nutch system controls">
+    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} agents={agents} onAgent={openAgent} privacy={presence} minimalIdle={minimalIdle} privacyMode={settings.privacyMode} />}
+    {expanded && view === "main" && <ExpandedNotch format={settings.timeFormat} battery={battery} media={media.media} mediaError={media.error} unreadCount={unreadCount} onVolumeActivity={onVolumeActivity} onMediaControl={(action) => void media.control(action)} onSettings={() => openView("settings")} onNotes={() => openView("notes")} onNotifications={() => openView("notifications")} onPlanner={() => openView("planner")} onSearch={() => openView("search")} onFocus={() => openView("focus")} onTimer={() => openView("timer")} plannerItems={planner.items} agents={agents} onAgent={openAgent} onToday={() => openView("today")} onShelf={() => { setShelfTab("screenshots"); openView("shelf"); }} />}
     {expanded && view === "settings" && <SettingsPanel onBack={() => setView("main")} onSetup={() => openView("onboarding")} onDiagnostics={() => openView("diagnostics")} />}
     {expanded && view === "onboarding" && <Onboarding onComplete={() => { setView("main"); setExpanded(false); }} />}
     {expanded && view === "diagnostics" && <DiagnosticsPanel onBack={() => setView("settings")} />}
@@ -177,6 +245,6 @@ export function Notch() {
     {expanded && view === "timer" && <TimerPanel onBack={() => setView("main")} />}
     {expanded && view === "capture" && <QuickCapture onBack={() => setView("main")} />}
     {expanded && view === "today" && <TodayPanel onBack={() => setView("main")} />}
-    {expanded && view === "shelf" && <ShelfPanel onBack={() => setView("main")} />}
+    {expanded && view === "shelf" && <ShelfPanel initialTab={shelfTab} onBack={() => setView("main")} />}
   </main>;
 }
