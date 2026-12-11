@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type IconName = "music" | "notes" | "planner" | "search" | "focus" | "timer" | "notifications" | "settings" | "battery" | "bolt" | "back" | "plus" | "volume";
+export type IconName = "music" | "notes" | "planner" | "search" | "focus" | "timer" | "notifications" | "settings" | "battery" | "bolt" | "back" | "plus" | "volume" | "shelf" | "clipboard" | "today" | "claude" | "codex";
 
 const paths: Record<IconName, ReactNode> = {
   music: <path d="M9 4v11.2a3 3 0 1 1-1.2-2.4V6.2L18 4v8.2a3 3 0 1 1-1.2-2.4V2.6L9 4Z" />,
@@ -15,6 +15,11 @@ const paths: Record<IconName, ReactNode> = {
   bolt: <path d="m13 2-7 10h5l-1 6 7-10h-5l1-6Z" />,
   back: <path d="m14.5 5.5-6.5 6.5 6.5 6.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />,
   plus: <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />,
+  claude: <path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6M5.3 5.3l4.2 4.2M14.5 14.5l4.2 4.2M5.3 18.7l4.2-4.2M14.5 9.5l4.2-4.2" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />,
+  codex: <path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4l8-4.6ZM8.5 9.5 11 12l-2.5 2.5M12.5 15h3" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />,
+  today: <><path d="M5 5h14v14H5zM8 3v4M16 3v4M5 9h14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /><circle cx="12" cy="14" r="2" /></>,
+  shelf: <path d="M4 13.5 6.5 5h11l2.5 8.5v5H4v-5Zm0 0h5l1 2h4l1-2h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />,
+  clipboard: <path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17M8.5 11h7M8.5 14.5h5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />,
   volume: <path d="M4 10h3l4-3.5v11L7 14H4v-4Zm9 1.5a3 3 0 0 1 0 1M15 8.5a5.5 5.5 0 0 1 0 7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />,
 };
 

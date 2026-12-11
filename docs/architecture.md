@@ -31,6 +31,15 @@ system access.
 - `battery.rs`: Windows power status with no-battery fallback.
 - `window.rs`: DPI-aware top-center placement and animated native geometry.
 - `planner.rs` / `notes.rs` / `settings.rs`: bounded local JSON persistence.
+- `shelf.rs`: newest files in Pictures\Screenshots and Downloads (partial
+  downloads skipped), served to the UI through the scoped asset protocol and
+  dragged out with `tauri-plugin-drag`.
+- `clipboard.rs`: opt-in clipboard bank. Polls the clipboard sequence number,
+  skips password-manager copies, and keeps text in memory only.
+- `agents.rs`: Codex plan usage from `~/.codex/sessions` logs and Claude Code
+  token totals from `~/.claude/projects` transcripts. No credentials are read.
+- `system_notifications.rs`: Windows toasts via `UserNotificationListener`,
+  falling back to a deleted-after-use copy of the notification database.
 
 ## Search safety
 
@@ -41,8 +50,7 @@ filesystem, or process commands.
 
 ## Deferred integrations
 
-Generic browser download tracking, microphone/camera privacy indicators,
-brightness and network toggles, system-wide app indexing, clipboard capture,
-and AI are intentionally separate milestones. They require additional Windows
+Microphone/camera privacy indicators, brightness and network toggles,
+system-wide app indexing, and AI are intentionally separate milestones. They require additional Windows
 permissions, privacy decisions, or reliable APIs and are not faked by the
 current release.

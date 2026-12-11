@@ -38,6 +38,10 @@ Current beta: `v0.5.0` (unsigned Windows preview build)
 - Minimal idle, Do Not Disturb, Presentation, and fullscreen-policy preferences
 - Selectable Notch/Island display modes and optional collapsed mouse-wheel volume
 - Island-style navigation for Notes, Planner, Search, Focus, Alerts, and Settings
+- Shelf: recent screenshots and downloads you can drag into any window
+- Opt-in, memory-only clipboard bank that skips password-manager copies
+- Agent usage in Today: Codex plan usage and Claude Code tokens against an optional daily budget
+- Windows notifications tab in Alerts
 - Notes are stored in the Nutch configuration directory, not the source tree
 
 ## Development

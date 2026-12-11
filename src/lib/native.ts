@@ -71,6 +71,40 @@ export interface PlannerSubtask {
   completed: boolean;
 }
 
+export interface RecentFile {
+  path: string;
+  name: string;
+  sizeBytes: number;
+  modifiedAt: number;
+  isImage: boolean;
+}
+
+export interface CodexWindow {
+  usedPercent: number;
+  windowMinutes: number;
+  resetsAt: number;
+}
+
+export interface AgentUsage {
+  codex: { primary: CodexWindow | null; secondary: CodexWindow | null; planType: string | null; capturedAt: string } | null;
+  claude: { tokensToday: number; outputTokensToday: number; messagesToday: number } | null;
+}
+
+export interface AgentSession {
+  id: string;
+  agent: "claude" | "codex";
+  project: string;
+  state: "running" | "done" | "stale";
+}
+
+export interface WindowsNotification {
+  id: string;
+  app: string;
+  title: string;
+  body: string;
+  arrivedAt: number;
+}
+
 export interface AppSettings {
   timeFormat: "12h" | "24h";
   hoverToExpand: boolean;
@@ -90,6 +124,8 @@ export interface AppSettings {
   onboardingCompleted: boolean;
   privacyMode: boolean;
   profile: "default" | "work" | "study" | "gaming" | "presentation";
+  clipboardHistory: boolean;
+  claudeDailyTokenBudget: number;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -111,6 +147,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   onboardingCompleted: false,
   privacyMode: false,
   profile: "default",
+  clipboardHistory: false,
+  claudeDailyTokenBudget: 0,
 };
 
 export const native = {
@@ -136,4 +174,9 @@ export const native = {
   quit: () => invoke<void>("quit_nutch"),
   exportBackup: (destination: string) => invoke<void>("export_backup", { destination }),
   restoreBackup: (source: string) => invoke<void>("restore_backup", { source }),
+  recentFiles: (kind: "screenshots" | "downloads") => invoke<RecentFile[]>("list_recent_files", { kind }),
+  setClipboardWatch: (enabled: boolean) => invoke<void>("set_clipboard_watch", { enabled }),
+  agentActivity: () => invoke<AgentSession[]>("get_agent_activity"),
+  agentUsage: (since: string) => invoke<AgentUsage>("get_agent_usage", { since }),
+  windowsNotifications: () => invoke<{ source: "api" | "database"; items: WindowsNotification[] }>("get_windows_notifications"),
 };

@@ -6,6 +6,7 @@ import { useBattery } from "../../hooks/useBattery";
 import { useMediaSession } from "../../hooks/useMediaSession";
 import { useNotchGeometry, type NotchView } from "../../hooks/useNotchGeometry";
 import { usePlanner } from "../../hooks/usePlanner";
+import { agentName, useAgentActivity } from "../../hooks/useAgentActivity";
 import { native } from "../../lib/native";
 import { useFocus } from "../../stores/focus";
 import { useLiveActivity } from "../../stores/liveActivity";
@@ -23,6 +24,7 @@ import { DiagnosticsPanel } from "../DiagnosticsPanel";
 import { TimerPanel } from "../TimerPanel";
 import { QuickCapture } from "../QuickCapture";
 import { TodayPanel } from "../TodayPanel";
+import { ShelfPanel } from "../ShelfPanel";
 import { CollapsedNotch } from "./CollapsedNotch";
 import { ExpandedNotch } from "./ExpandedNotch";
 
@@ -50,7 +52,16 @@ export function Notch() {
     if (ready && !settings.onboardingCompleted) { setView("onboarding"); setExpanded(true); }
   }, [ready, settings.onboardingCompleted]);
 
-  const collapsedWidth = media.media?.available ? 344 : battery?.available || unreadCount > 0 || activity ? 248 : 220;
+  const agents = useAgentActivity((session) => {
+    const title = `${agentName(session.agent)} finished`;
+    const body = `${session.project} is ready for you.`;
+    addNotification(title, body);
+    push({ id: `agent-done-${session.id}`, kind: "ai", title, detail: session.project, priority: 92, expiresAt: Date.now() + 12_000 });
+    if (settings.notificationsEnabled && !settings.doNotDisturb && !settings.presentationMode) {
+      try { sendNotification({ title: `Nutch · ${title}`, body }); } catch { /* Native notification is best-effort. */ }
+    }
+  });
+  const collapsedWidth = media.media?.available || agents.length > 0 ? 360 : battery?.available || unreadCount > 0 || activity ? 248 : 220;
   useNotchGeometry(expanded, view, settings.topOffset, settings.monitorId, settings.displayStyle, collapsedWidth, settings.showMedia && (media.media?.available || media.error), settings.showSystemStats);
 
   const cancelCollapse = useCallback(() => window.clearTimeout(collapseTimer.current), []);
@@ -153,8 +164,8 @@ export function Notch() {
   }, []);
 
   return <main className={`notch-shell ${expanded ? "expanded" : "collapsed"} view-${view} display-${settings.displayStyle} ${ready ? "ready" : ""}`} onMouseEnter={() => { cancelCollapse(); handleEnter(); }} onMouseLeave={() => { if (view === "main") collapseSoon(); }} onClick={handleClick} onWheel={onWheel} aria-label="Nutch system controls">
-    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} minimalIdle={settings.minimalIdleMode} privacyMode={settings.privacyMode} />}
-    {expanded && view === "main" && <ExpandedNotch format={settings.timeFormat} battery={battery} media={media.media} mediaError={media.error} unreadCount={unreadCount} onVolumeActivity={onVolumeActivity} onMediaControl={(action) => void media.control(action)} onSettings={() => openView("settings")} onNotes={() => openView("notes")} onNotifications={() => openView("notifications")} onPlanner={() => openView("planner")} onSearch={() => openView("search")} onFocus={() => openView("focus")} onTimer={() => openView("timer")} onCapture={() => openView("capture")} onToday={() => openView("today")} />}
+    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} agents={agents} minimalIdle={settings.minimalIdleMode} privacyMode={settings.privacyMode} />}
+    {expanded && view === "main" && <ExpandedNotch format={settings.timeFormat} battery={battery} media={media.media} mediaError={media.error} unreadCount={unreadCount} onVolumeActivity={onVolumeActivity} onMediaControl={(action) => void media.control(action)} onSettings={() => openView("settings")} onNotes={() => openView("notes")} onNotifications={() => openView("notifications")} onPlanner={() => openView("planner")} onSearch={() => openView("search")} onFocus={() => openView("focus")} onTimer={() => openView("timer")} plannerItems={planner.items} agents={agents} onToday={() => openView("today")} onShelf={() => openView("shelf")} />}
     {expanded && view === "settings" && <SettingsPanel onBack={() => setView("main")} onSetup={() => openView("onboarding")} onDiagnostics={() => openView("diagnostics")} />}
     {expanded && view === "onboarding" && <Onboarding onComplete={() => { setView("main"); setExpanded(false); }} />}
     {expanded && view === "diagnostics" && <DiagnosticsPanel onBack={() => setView("settings")} />}
@@ -166,5 +177,6 @@ export function Notch() {
     {expanded && view === "timer" && <TimerPanel onBack={() => setView("main")} />}
     {expanded && view === "capture" && <QuickCapture onBack={() => setView("main")} />}
     {expanded && view === "today" && <TodayPanel onBack={() => setView("main")} />}
+    {expanded && view === "shelf" && <ShelfPanel onBack={() => setView("main")} />}
   </main>;
 }

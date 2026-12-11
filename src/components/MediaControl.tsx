@@ -9,16 +9,19 @@ function transportIcon(kind: "previous" | "play" | "pause" | "next") {
 }
 
 function TransportButton({ kind, disabled, onClick, label }: { kind: "previous" | "play" | "pause" | "next"; disabled: boolean; onClick: () => void; label: string }) {
-  return <button className="transport-button" disabled={disabled} onClick={onClick} aria-label={label}><svg viewBox="0 0 24 24" aria-hidden="true">{transportIcon(kind)}</svg></button>;
+  return <button className={`transport-button ${kind === "play" || kind === "pause" ? "is-primary" : ""}`} disabled={disabled} onClick={onClick} aria-label={label}><svg viewBox="0 0 24 24" aria-hidden="true">{transportIcon(kind)}</svg></button>;
 }
 
 export function MediaControl({ media, error, onControl }: { media: MediaStatus | null; error: boolean; onControl: (action: "toggle" | "next" | "previous") => void }) {
   if (error) return <section className="media-card media-empty"><span>Media session unavailable</span></section>;
   if (!media?.available) return <section className="media-card media-empty"><span>No media playing</span><small>Start playback in a supported Windows app</small></section>;
   const progress = media.durationSeconds > 0 ? Math.min(100, media.positionSeconds / media.durationSeconds * 100) : 0;
-  return <section className="media-card" aria-label="Windows media controls">
-    <div className="media-art">{media.artworkDataUrl ? <img src={media.artworkDataUrl} alt="" /> : <Icon name="music" size="large" />}</div>
-    <div className="media-details"><strong title={media.title}>{media.title || "Unknown title"}</strong><span title={media.artist}>{media.artist || media.source || "Windows media"}</span><div className="media-progress"><i style={{ width: `${progress}%` }} /></div></div>
+  const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+  return <section className="media-card media-hero" aria-label="Windows media controls">
+    <div className="media-top"><div className="media-art">{media.artworkDataUrl ? <img src={media.artworkDataUrl} alt="" /> : <Icon name="music" size="large" />}</div>
+    <div className="media-details"><span className="media-eyebrow">{media.playing ? "Now playing" : "Paused"}{media.source ? ` · ${media.source}` : ""}</span><strong title={media.title}>{media.title || "Unknown title"}</strong><span title={media.artist}>{media.artist || "Windows media"}</span></div></div>
+    <div className="media-progress"><i style={{ width: `${progress}%` }} /></div>
+    {media.durationSeconds > 0 && <div className="media-times"><span>{clock(media.positionSeconds)}</span><span>{clock(media.durationSeconds)}</span></div>}
     <div className="transport-controls"><TransportButton kind="previous" disabled={!media.canPrevious} onClick={() => onControl("previous")} label="Previous track" /><TransportButton kind={media.playing ? "pause" : "play"} disabled={!media.canToggle} onClick={() => onControl("toggle")} label={media.playing ? "Pause" : "Play"} /><TransportButton kind="next" disabled={!media.canNext} onClick={() => onControl("next")} label="Next track" /></div>
   </section>;
 }

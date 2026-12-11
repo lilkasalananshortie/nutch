@@ -10,6 +10,7 @@
     "autostart:allow-is-enabled",
     "notification:default",
     "dialog:default",
-    "global-shortcut:default"
+    "global-shortcut:default",
+    "drag:default"
   ]
 }

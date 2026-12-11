@@ -12,7 +12,8 @@
     "tauri:build:signed": "tauri build --config src-tauri/tauri.signing.conf.json"
   },
   "dependencies": {
-    "@fontsource/poppins": "^5.3.0",
+    "@crabnebula/tauri-plugin-drag": "^2.1.0",
+    "@fontsource/inter-tight": "^5.3.1",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-autostart": "^2",
     "@tauri-apps/plugin-dialog": "^2.7.2",

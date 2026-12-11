@@ -27,6 +27,8 @@ pub struct AppSettings {
     onboarding_completed: bool,
     privacy_mode: bool,
     profile: String,
+    clipboard_history: bool,
+    claude_daily_token_budget: u64,
 }
 
 impl Default for AppSettings {
@@ -50,6 +52,8 @@ impl Default for AppSettings {
             onboarding_completed: false,
             privacy_mode: false,
             profile: "default".into(),
+            clipboard_history: false,
+            claude_daily_token_budget: 0,
         }
     }
 }

@@ -15,7 +15,6 @@ export function VolumeControl({ status, error, onVolume, onMute, dragging }: {
   const value = status?.volume ?? 0;
   return (
     <section className="volume-section" aria-label="Windows master volume">
-      <div className="section-heading"><span>Volume</span><strong>{error ? "Unavailable" : `${value}%`}</strong></div>
       <div className="volume-row">
         <button className={`icon-button ${status?.muted ? "is-active" : ""}`} onClick={onMute} disabled={error} aria-label={status?.muted ? "Unmute Windows audio" : "Mute Windows audio"}>
           <VolumeIcon muted={status?.muted ?? false} />
@@ -33,6 +32,7 @@ export function VolumeControl({ status, error, onVolume, onMute, dragging }: {
           onBlur={() => { dragging.current = false; }}
           onChange={(event) => onVolume(Number(event.target.value))}
         />
+        <output className="volume-value" aria-hidden="true">{error ? "–" : value}</output>
       </div>
       {error && <p className="inline-error">Connect an audio output to restore controls.</p>}
     </section>

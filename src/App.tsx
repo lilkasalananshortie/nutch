@@ -4,10 +4,11 @@ import { NotificationProvider } from "./stores/notifications";
 import { LiveActivityProvider } from "./stores/liveActivity";
 import { FocusProvider } from "./stores/focus";
 import { TimerProvider } from "./stores/timer";
-import "@fontsource/poppins/400.css";
-import "@fontsource/poppins/500.css";
-import "@fontsource/poppins/600.css";
-import "@fontsource/poppins/700.css";
+import { ClipboardProvider } from "./stores/clipboard";
+import "@fontsource/inter-tight/400.css";
+import "@fontsource/inter-tight/500.css";
+import "@fontsource/inter-tight/600.css";
+import "@fontsource/inter-tight/700.css";
 import "./App.css";
 
 export default function App() {
@@ -16,7 +17,7 @@ export default function App() {
       <NotificationProvider>
         <LiveActivityProvider>
           <FocusProvider>
-            <TimerProvider><Notch /></TimerProvider>
+            <TimerProvider><ClipboardProvider><Notch /></ClipboardProvider></TimerProvider>
           </FocusProvider>
         </LiveActivityProvider>
       </NotificationProvider>
