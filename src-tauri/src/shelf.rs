@@ -169,3 +169,20 @@ mod tests {
         assert!(!super::is_executable(std::path::Path::new("C:/d/brief.pdf")));
     }
 }
+
+/// Save pasted clipboard content (an image or text) as a file so it can live in the stash.
+#[tauri::command]
+pub fn save_paste(app: AppHandle, extension: String, data: Vec<u8>) -> Result<String, String> {
+    if !matches!(extension.as_str(), "png" | "txt") {
+        return Err("Only images and text can be pasted".into());
+    }
+    if data.is_empty() || data.len() > 25 * 1024 * 1024 {
+        return Err("That paste is empty or too large".into());
+    }
+    let directory = app.path().app_local_data_dir().map_err(|error| error.to_string())?.join("stash");
+    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    let stamp = std::time::SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
+    let path = directory.join(format!("Pasted {stamp}.{extension}"));
+    fs::write(&path, data).map_err(|error| format!("Unable to save the paste: {error}"))?;
+    Ok(path.to_string_lossy().into_owned())
+}

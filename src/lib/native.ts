@@ -133,6 +133,13 @@ export interface AppSettings {
   profile: "default" | "work" | "study" | "gaming" | "presentation";
   clipboardHistory: boolean;
   claudeDailyTokenBudget: number;
+  mutedApps: string[];
+  showPrivacyDots: boolean;
+  showDownloads: boolean;
+  showMeetings: boolean;
+  idleNotifications: boolean;
+  showVisualizer: boolean;
+  showLyrics: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -156,6 +163,13 @@ export const DEFAULT_SETTINGS: AppSettings = {
   profile: "default",
   clipboardHistory: false,
   claudeDailyTokenBudget: 0,
+  mutedApps: [],
+  showPrivacyDots: true,
+  showDownloads: true,
+  showMeetings: true,
+  idleNotifications: true,
+  showVisualizer: true,
+  showLyrics: false,
 };
 
 export const native = {
@@ -186,10 +200,16 @@ export const native = {
   presence: () => invoke<Presence>("get_presence"),
   setFullscreenHide: (enabled: boolean) => invoke<void>("set_fullscreen_hide", { enabled }),
   openAgentProject: (id: string) => invoke<void>("open_agent_project", { id }),
+  savePaste: (extension: "png" | "txt", data: number[]) => invoke<string>("save_paste", { extension, data }),
   stashFiles: (paths: string[]) => invoke<RecentFile[]>("stash_files", { paths }),
   openFile: (path: string, reveal = false) => invoke<boolean>("open_file", { path, reveal }),
   activeDownloads: () => invoke<{ name: string; sizeBytes: number }[]>("active_downloads"),
   nextMeeting: () => invoke<{ title: string; startsAt: number; location: string } | null>("next_meeting"),
+  claudeHookInstalled: () => invoke<boolean>("claude_hook_installed"),
+  setClaudeHook: (enabled: boolean) => invoke<boolean>("set_claude_hook", { enabled }),
+  audioPeak: () => invoke<number>("get_audio_peak"),
+  radios: () => invoke<{ kind: "wifi" | "bluetooth"; on: boolean }[]>("get_radios"),
+  setRadio: (kind: "wifi" | "bluetooth", on: boolean) => invoke<{ kind: "wifi" | "bluetooth"; on: boolean }[]>("set_radio", { kind, on }),
   agentActivity: () => invoke<AgentSession[]>("get_agent_activity"),
   agentUsage: (since: string) => invoke<AgentUsage>("get_agent_usage", { since }),
   windowsNotifications: () => invoke<{ source: "api" | "database"; items: WindowsNotification[] }>("get_windows_notifications"),

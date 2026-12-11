@@ -2,7 +2,7 @@
 
 Nutch is a lightweight Windows top-center Dynamic Island-inspired utility for local time, battery, real master-volume control, Windows media sessions, quick notes, alerts, and optional system widgets.
 
-Current beta: `v0.5.0` (unsigned Windows preview build)
+Current beta: `v0.6.0` (unsigned Windows preview build)
 
 ## Current capabilities
 
@@ -25,7 +25,7 @@ Current beta: `v0.5.0` (unsigned Windows preview build)
 - Versioned local backup/restore and privacy-aware Private Notes
 - Quick Capture and a sleep-safe general Timer
 - Fuzzy local Search ranking with bounded command history
-- Global shortcuts: `Alt+Space` for Quick Search and `Alt+N` for Quick Capture
+- Global shortcuts: `Alt+Space` for Quick Search and `Alt+N` for Quick Capture, `Alt+S` for the Shelf stash
 - Search aliases/prefixes (`vol`, `>command`, `#note`-style input) and safe privacy/DND actions
 - Manual Privacy mode masks collapsed media/activity titles; notification history is bounded
 - Context activity stack with pinning/cycling and multiple labeled persistent timers

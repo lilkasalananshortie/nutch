@@ -27,6 +27,7 @@ import { QuickCapture } from "../QuickCapture";
 import { TodayPanel } from "../TodayPanel";
 import { ShelfPanel, type ShelfTab } from "../ShelfPanel";
 import { useStash } from "../../stores/stash";
+import { findUpdate } from "../../lib/updates";
 import { CollapsedNotch } from "./CollapsedNotch";
 import { ExpandedNotch } from "./ExpandedNotch";
 
@@ -43,13 +44,15 @@ export function Notch() {
   const focus = useFocus();
   const timer = useTimer();
   const { current: activity, push, upsert, remove } = useLiveActivity();
-  const { unreadCount, addNotification } = useNotifications();
+  const { notifications, unreadCount, addNotification } = useNotifications();
   const [expanded, setExpanded] = useState(false);
   const [view, setView] = useState<NotchView>("main");
   const [shelfTab, setShelfTab] = useState<ShelfTab>("screenshots");
   const [dropping, setDropping] = useState(false);
   const stash = useStash();
   const downloads = useRef<Map<string, number>>(new Map());
+  const showDownloads = useRef(settings.showDownloads);
+  showDownloads.current = settings.showDownloads;
   const collapseTimer = useRef(0);
   const lowBatteryAlerted = useRef(false);
   const reminded = useRef<Record<string, number>>(loadReminderState());
@@ -95,7 +98,7 @@ export function Notch() {
         push({ id: `download-done-${name}`, kind: "interaction", title: "Download finished", detail: label, priority: 80, expiresAt: Date.now() + 8_000 });
       }
       downloads.current = now;
-      if (active.length === 0) { remove("download"); return; }
+      if (active.length === 0 || !showDownloads.current) { remove("download"); return; }
       const total = active.reduce((sum, item) => sum + item.sizeBytes, 0);
       const megabytes = total >= 1024 ** 3 ? `${(total / 1024 ** 3).toFixed(1)} GB` : `${Math.max(0.1, total / 1024 ** 2).toFixed(1)} MB`;
       upsert({ id: "download", kind: "interaction", title: active.length === 1 ? "Downloading" : `${active.length} downloads`, detail: `${active.length === 1 ? active[0].name : "In progress"} · ${megabytes}`, priority: 35, source: "download" });
@@ -108,7 +111,7 @@ export function Notch() {
     let meeting: { title: string; startsAt: number } | null = null;
     const show = () => {
       const minutes = meeting ? Math.ceil((meeting.startsAt - Date.now()) / 60_000) : Infinity;
-      if (!meeting || minutes > 15 || minutes < 0) { remove("meeting"); return; }
+      if (!meeting || !settings.showMeetings || minutes > 15 || minutes < 0) { remove("meeting"); return; }
       const title = settings.privacyMode ? "Meeting" : meeting.title || "Meeting";
       upsert({ id: "meeting", kind: "interaction", title: minutes <= 1 ? "Starting now" : `In ${minutes} min`, detail: title, priority: minutes <= 1 ? 85 : 45, source: "meeting" });
     };
@@ -117,7 +120,39 @@ export function Notch() {
     const loader = window.setInterval(load, 5 * 60_000);
     const ticker = window.setInterval(show, 15_000);
     return () => { window.clearInterval(loader); window.clearInterval(ticker); };
-  }, [upsert, remove, settings.privacyMode]);
+  }, [upsert, remove, settings.privacyMode, settings.showMeetings]);
+  // New notifications flash in the idle bar so they are seen without opening Nutch.
+  const quiet = settings.doNotDisturb || settings.presentationMode;
+  const seenNutch = useRef<string | null>(null);
+  useEffect(() => {
+    const latest = notifications[0];
+    const first = seenNutch.current === null;
+    seenNutch.current = latest?.id ?? "";
+    if (first || !latest || latest.read || quiet || !settings.idleNotifications) return;
+    // Agent and download reminders already show their own activity.
+    if (/finished|needs you/.test(latest.title)) return;
+    push({ id: `notif-${latest.id}`, kind: "interaction", title: latest.title, detail: latest.body, priority: 78, source: "notification", expiresAt: Date.now() + 6_000 });
+  }, [notifications, quiet, settings.idleNotifications, push]);
+  const seenWindows = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const poll = () => native.windowsNotifications().then(({ items }) => {
+      const before = seenWindows.current;
+      seenWindows.current = new Set(items.map((item) => item.id));
+      if (!before || quiet || !settings.idleNotifications) return;
+      const fresh = items.filter((item) => !before.has(item.id) && !settings.mutedApps.includes(item.app) && Date.now() - item.arrivedAt < 60_000);
+      const newest = fresh.sort((a, b) => b.arrivedAt - a.arrivedAt)[0];
+      if (!newest) return;
+      push({ id: `win-${newest.id}`, kind: "interaction", title: newest.app, detail: newest.title || newest.body, priority: 78, source: "notification", expiresAt: Date.now() + 6_000 });
+    }).catch(() => undefined);
+    void poll();
+    const timer = window.setInterval(poll, 8_000);
+    return () => window.clearInterval(timer);
+  }, [quiet, settings.mutedApps, settings.idleNotifications, push]);
+  // One quiet update check shortly after start.
+  useEffect(() => {
+    const timer = window.setTimeout(() => void findUpdate().then((found) => { if (found) addNotification("Update available", `Nutch ${found.version} is ready. Install it from Settings.`); }), 20_000);
+    return () => window.clearTimeout(timer);
+  }, [addNotification]);
   const openAgent = (id: string) => void native.openAgentProject(id).catch(() => undefined);
   const [presence, setPresence] = useState<Presence>({ fullscreen: false, microphone: [], camera: [] });
   useEffect(() => {
@@ -130,7 +165,7 @@ export function Notch() {
   useEffect(() => { void native.setFullscreenHide(settings.fullscreenBehavior === "hide").catch(() => undefined); }, [settings.fullscreenBehavior]);
   const minimalIdle = settings.minimalIdleMode || (presence.fullscreen && settings.fullscreenBehavior === "minimal");
   const collapsedWidth = minimalIdle ? 220 : media.media?.available || agents.length > 0 ? 360 : battery?.available || unreadCount > 0 || activity ? 248 : 220;
-  useNotchGeometry(expanded, view, settings.topOffset, settings.monitorId, settings.displayStyle, collapsedWidth, settings.showMedia && (media.media?.available || media.error), settings.showSystemStats);
+  useNotchGeometry(expanded, view, settings.topOffset, settings.monitorId, settings.displayStyle, collapsedWidth, settings.showMedia && (media.media?.available || media.error), settings.showSystemStats, settings.showLyrics);
 
   const cancelCollapse = useCallback(() => window.clearTimeout(collapseTimer.current), []);
   const collapseSoon = useCallback((delay = 650) => {
@@ -214,6 +249,7 @@ export function Notch() {
       const detail = (event as CustomEvent<string>).detail;
       if (detail === "search") openView("search");
       if (detail === "capture") openView("capture");
+      if (detail === "shelf") { setShelfTab("stash"); openView("shelf"); }
     };
     window.addEventListener("nutch:shortcut", listener);
     return () => window.removeEventListener("nutch:shortcut", listener);
@@ -226,13 +262,14 @@ export function Notch() {
         await register("Alt+Space", () => { if (active) window.dispatchEvent(new CustomEvent("nutch:shortcut", { detail: "search" })); });
         await register("Alt+N", () => { if (active) window.dispatchEvent(new CustomEvent("nutch:shortcut", { detail: "capture" })); });
       } catch { /* Another application may own a shortcut; Nutch remains usable from the rail. */ }
+      try { await register("Alt+S", () => { if (active) window.dispatchEvent(new CustomEvent("nutch:shortcut", { detail: "shelf" })); }); } catch { /* Shelf stays reachable from the dock. */ }
     };
     void registerShortcuts();
-    return () => { active = false; void unregister("Alt+Space").catch(() => undefined); void unregister("Alt+N").catch(() => undefined); };
+    return () => { active = false; void unregister("Alt+Space").catch(() => undefined); void unregister("Alt+N").catch(() => undefined); void unregister("Alt+S").catch(() => undefined); };
   }, []);
 
   return <main className={`notch-shell ${expanded ? "expanded" : "collapsed"} view-${view} display-${settings.displayStyle} ${ready ? "ready" : ""} ${dropping ? "is-drop-target" : ""}`} onMouseEnter={() => { cancelCollapse(); handleEnter(); }} onMouseLeave={() => { if (view === "main") collapseSoon(); }} onClick={handleClick} onWheel={onWheel} aria-label="Nutch system controls">
-    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} agents={agents} onAgent={openAgent} privacy={presence} minimalIdle={minimalIdle} privacyMode={settings.privacyMode} />}
+    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} agents={agents} onAgent={openAgent} privacy={settings.showPrivacyDots ? presence : { ...presence, microphone: [], camera: [] }} minimalIdle={minimalIdle} privacyMode={settings.privacyMode} />}
     {expanded && view === "main" && <ExpandedNotch format={settings.timeFormat} battery={battery} media={media.media} mediaError={media.error} unreadCount={unreadCount} onVolumeActivity={onVolumeActivity} onMediaControl={(action) => void media.control(action)} onSettings={() => openView("settings")} onNotes={() => openView("notes")} onNotifications={() => openView("notifications")} onPlanner={() => openView("planner")} onSearch={() => openView("search")} onFocus={() => openView("focus")} onTimer={() => openView("timer")} plannerItems={planner.items} agents={agents} onAgent={openAgent} onToday={() => openView("today")} onShelf={() => { setShelfTab("screenshots"); openView("shelf"); }} />}
     {expanded && view === "settings" && <SettingsPanel onBack={() => setView("main")} onSetup={() => openView("onboarding")} onDiagnostics={() => openView("diagnostics")} />}
     {expanded && view === "onboarding" && <Onboarding onComplete={() => { setView("main"); setExpanded(false); }} />}

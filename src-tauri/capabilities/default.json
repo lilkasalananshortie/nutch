@@ -11,6 +11,7 @@
     "notification:default",
     "dialog:default",
     "global-shortcut:default",
-    "drag:default"
+    "drag:default",
+    "updater:default"
   ]
 }

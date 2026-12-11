@@ -29,6 +29,13 @@ pub struct AppSettings {
     profile: String,
     clipboard_history: bool,
     claude_daily_token_budget: u64,
+    muted_apps: Vec<String>,
+    show_privacy_dots: bool,
+    show_downloads: bool,
+    show_meetings: bool,
+    idle_notifications: bool,
+    show_visualizer: bool,
+    show_lyrics: bool,
 }
 
 impl Default for AppSettings {
@@ -54,6 +61,14 @@ impl Default for AppSettings {
             profile: "default".into(),
             clipboard_history: false,
             claude_daily_token_budget: 0,
+            muted_apps: Vec::new(),
+            show_privacy_dots: true,
+            show_downloads: true,
+            show_meetings: true,
+            idle_notifications: true,
+            show_visualizer: true,
+            // Off by default: lyrics send the song title to lrclib.net.
+            show_lyrics: false,
         }
     }
 }
@@ -119,6 +134,8 @@ pub fn save_settings(app: AppHandle, mut settings: AppSettings) -> Result<(), St
         return Err("Profile must be default, work, study, gaming, or presentation".into());
     }
     settings.top_offset = settings.top_offset.clamp(0.0, 30.0);
+    settings.muted_apps.truncate(100);
+    settings.muted_apps.retain(|app| !app.is_empty() && app.len() <= 200);
     let path = settings_path(&app)?;
     let parent = path.parent().ok_or("Invalid Nutch settings path")?;
     fs::create_dir_all(parent)

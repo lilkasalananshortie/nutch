@@ -1,5 +1,6 @@
 mod agents;
 mod calendar;
+mod claude_hook;
 mod audio;
 mod clipboard;
 mod backup;
@@ -9,6 +10,7 @@ mod metrics;
 mod notes;
 mod planner;
 mod presence;
+mod radios;
 mod settings;
 mod shelf;
 mod system_notifications;
@@ -24,9 +26,11 @@ use metrics::get_system_stats;
 use notes::{delete_note, list_notes, save_note};
 use planner::{delete_planner_item, list_planner_items, save_planner_item};
 use calendar::next_meeting;
+use claude_hook::{claude_hook_installed, set_claude_hook};
+use radios::{get_audio_peak, get_radios, set_radio};
 use presence::{get_presence, set_fullscreen_hide};
 use settings::{load_settings, save_settings};
-use shelf::{active_downloads, list_recent_files, open_file, stash_files};
+use shelf::{active_downloads, list_recent_files, open_file, save_paste, stash_files};
 use system_notifications::get_windows_notifications;
 use tauri::Manager;
 use window::{list_monitors, reposition_notch, set_notch_geometry};
@@ -59,6 +63,10 @@ pub fn run() {
         .plugin(tauri_plugin_drag::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
+            // The updater turns on once a signing public key is in tauri.conf.json (see docs/updates.md).
+            if app.config().plugins.0.contains_key("updater") {
+                app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_always_on_top(true);
                 let _ = window.set_skip_taskbar(true);
@@ -90,6 +98,7 @@ pub fn run() {
             restore_backup,
             list_recent_files,
             stash_files,
+            save_paste,
             open_file,
             active_downloads,
             set_clipboard_watch,
@@ -98,6 +107,11 @@ pub fn run() {
             open_agent_project,
             get_presence,
             next_meeting,
+            get_audio_peak,
+            get_radios,
+            set_radio,
+            claude_hook_installed,
+            set_claude_hook,
             set_fullscreen_hide,
             get_windows_notifications
         ])

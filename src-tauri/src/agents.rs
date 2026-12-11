@@ -280,7 +280,7 @@ fn session_state(turn: &TurnState, modified: SystemTime) -> &'static str {
     }
 }
 
-fn agent_sessions(home: &Path) -> Vec<AgentSession> {
+fn agent_sessions(home: &Path, signals: Option<&Path>) -> Vec<AgentSession> {
     let cutoff = SystemTime::now() - ACTIVE_WINDOW;
     let mut sessions = Vec::new();
     let mut claude = Vec::new();
@@ -288,11 +288,19 @@ fn agent_sessions(home: &Path) -> Vec<AgentSession> {
     jsonl_files(&home.join(".claude").join("projects"), 1, &mut claude);
     for (modified, path) in claude.into_iter().filter(|(modified, _)| *modified >= cutoff) {
         let Some(turn) = claude_turn_state(&tail_lines(&path)) else { continue };
+        let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let mut state = session_state(&turn, modified);
+        // With the Claude Code hook connected, its report replaces the quiet-transcript guess.
+        if let Some(signals) = signals.filter(|dir| dir.is_dir()) {
+            if state == "waiting" || state == "running" {
+                state = if crate::claude_hook::hook_waiting(signals, &stem, modified).unwrap_or(false) { "waiting" } else { "running" };
+            }
+        }
         sessions.push(AgentSession {
-            id: format!("claude:{}", path.file_stem().unwrap_or_default().to_string_lossy()),
+            id: format!("claude:{stem}"),
             agent: "claude".into(),
             project: project_name(turn.cwd.as_deref()),
-            state: session_state(&turn, modified).into(),
+            state: state.into(),
             detail: turn.detail,
             cwd: turn.cwd,
         });
@@ -321,7 +329,8 @@ fn home(app: &AppHandle) -> Result<PathBuf, String> {
 #[tauri::command]
 pub async fn get_agent_activity(app: AppHandle) -> Result<Vec<AgentSession>, String> {
     let home = home(&app)?;
-    tauri::async_runtime::spawn_blocking(move || agent_sessions(&home))
+    let signals = crate::claude_hook::signal_dir(&app).ok();
+    tauri::async_runtime::spawn_blocking(move || agent_sessions(&home, signals.as_deref()))
         .await
         .map_err(|error| error.to_string())
 }
@@ -330,7 +339,7 @@ pub async fn get_agent_activity(app: AppHandle) -> Result<Vec<AgentSession>, Str
 #[tauri::command]
 pub async fn open_agent_project(app: AppHandle, id: String) -> Result<(), String> {
     let home = home(&app)?;
-    let cwd = tauri::async_runtime::spawn_blocking(move || agent_sessions(&home).into_iter().find(|session| session.id == id).and_then(|session| session.cwd))
+    let cwd = tauri::async_runtime::spawn_blocking(move || agent_sessions(&home, None).into_iter().find(|session| session.id == id).and_then(|session| session.cwd))
         .await
         .map_err(|error| error.to_string())?
         .ok_or("That agent session has no project folder")?;

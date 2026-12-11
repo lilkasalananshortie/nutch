@@ -70,8 +70,25 @@ function FileShelf({ kind }: { kind: "screenshots" | "downloads" }) {
 }
 
 function StashShelf() {
-  const { files, remove } = useStash();
-  if (files.length === 0) return <Empty icon="download" title="Drop files on Nutch" body="Drag files from any window onto the bar to hold them here, then drag them out later." />;
+  const { files, add, remove } = useStash();
+  // Ctrl+V adds a copied image or text to the stash as a new file.
+  useEffect(() => {
+    const onPaste = async (event: ClipboardEvent) => {
+      const data = event.clipboardData;
+      if (!data) return;
+      const image = [...data.items].find((item) => item.type.startsWith("image/"))?.getAsFile();
+      const text = data.getData("text/plain");
+      if (!image && !text) return;
+      event.preventDefault();
+      const bytes = image ? new Uint8Array(await image.arrayBuffer()) : new TextEncoder().encode(text);
+      const path = await native.savePaste(image ? "png" : "txt", Array.from(bytes)).catch(() => null);
+      if (path) await add([path]);
+    };
+    const listener = (event: ClipboardEvent) => void onPaste(event);
+    window.addEventListener("paste", listener);
+    return () => window.removeEventListener("paste", listener);
+  }, [add]);
+  if (files.length === 0) return <Empty icon="download" title="Drop or paste files" body="Drag files onto the bar, or press Ctrl+V here, to hold them until you drag them out." />;
   return <FileRows files={files} onRemove={(file) => remove(file.path)} />;
 }
 
@@ -91,7 +108,7 @@ export function ShelfPanel({ onBack, initialTab = "screenshots" }: { onBack: () 
   const clipboard = useClipboardBank();
   const stash = useStash();
   const clear = tab === "clipboard" && clipboard.entries.length > 0 ? clipboard.clear : tab === "stash" && stash.files.length > 0 ? stash.clear : null;
-  return <section className="notification-panel shelf-panel"><header className="panel-header notification-header"><button className="back-button" onClick={onBack} aria-label="Back to system controls"><Icon name="back" size="small" /></button><div><h1>Shelf</h1><p>{tab === "clipboard" ? "Click a clip to copy it again" : "Click to open · drag into any window"}</p></div>{clear && <button className="clear-button" onClick={clear}>Clear</button>}</header>
+  return <section className="notification-panel shelf-panel"><header className="panel-header notification-header"><button className="back-button" onClick={onBack} aria-label="Back to system controls"><Icon name="back" size="small" /></button><div><h1>Shelf</h1><p>{tab === "clipboard" ? "Click a clip to copy it again" : tab === "stash" ? "Ctrl+V to paste · drag into any window" : "Click to open · drag into any window"}</p></div>{clear && <button className="clear-button" onClick={clear}>Clear</button>}</header>
     <div className="segmented shelf-tabs" role="tablist" aria-label="Shelf sections">{TABS.map((item) => <button key={item.id} role="tab" aria-selected={tab === item.id} className={tab === item.id ? "selected" : ""} onClick={() => setTab(item.id)}>{item.label}{item.id === "stash" && stash.files.length > 0 ? ` ${stash.files.length}` : ""}</button>)}</div>
     <div className="notification-list shelf-body">{tab === "clipboard" ? <ClipboardShelf /> : tab === "stash" ? <StashShelf /> : <FileShelf key={tab} kind={tab} />}</div>
   </section>;

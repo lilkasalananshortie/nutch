@@ -4,6 +4,8 @@ import { VolumeControl } from "../VolumeControl";
 import { MediaControl } from "../MediaControl";
 import { SystemStats } from "../SystemStats";
 import { Icon, type IconName } from "../ui/Icon";
+import { AgentGlyph } from "../ui/AgentGlyph";
+import { QuickToggles } from "../QuickToggles";
 import { useSystemStats } from "../../hooks/useSystemStats";
 import { useSystemVolume } from "../../hooks/useSystemVolume";
 import { useSettings } from "../../stores/settings";
@@ -56,7 +58,7 @@ export function ExpandedNotch({ format, battery, media, mediaError, unreadCount,
   return <div className="expanded-content obsidian-surface">
     <header className="obsidian-header"><Clock format={format} expanded /><BatteryStatus battery={battery} expanded /></header>
     {activities.length > 1 && activity && <div className="activity-stack"><button onClick={cycle} aria-label="Cycle active activities"><span>{activities.length} active</span><strong>{activity.title}</strong></button><button onClick={() => togglePinned(activity.id)} aria-label={activity.pinned ? "Unpin activity" : "Pin activity"}>{activity.pinned ? "Pinned" : "Pin"}</button></div>}
-    {agents.length > 0 && <div className="agent-strip" role="status">{agents.map((session) => <button type="button" key={session.id} className={`agent-chip agent-${session.agent} ${session.state === "waiting" ? "is-waiting" : ""}`} onClick={() => onAgent(session.id)} aria-label={`${agentName(session.agent)} ${session.state === "waiting" ? "needs you" : session.detail} in ${session.project}. Open project folder`}><Icon name={session.agent} size="small" /><span>{session.state === "waiting" ? `${agentName(session.agent)} needs you` : session.detail}</span><small>{session.project}</small></button>)}</div>}
+    {agents.length > 0 && <div className="agent-strip" role="status">{agents.map((session) => <button type="button" key={session.id} className={`agent-chip agent-${session.agent} ${session.state === "waiting" ? "is-waiting" : ""}`} onClick={() => onAgent(session.id)} aria-label={`${agentName(session.agent)} ${session.state === "waiting" ? "needs you" : session.detail} in ${session.project}. Open project folder`}><AgentGlyph agent={session.agent} animate={session.state !== "waiting"} /><span>{session.state === "waiting" ? `${agentName(session.agent)} needs you` : session.detail}</span><small>{session.project}</small></button>)}</div>}
     {settings.showMedia && (media?.available || mediaError) && <MediaControl media={media} error={mediaError} onControl={onMediaControl} />}
     <VolumeControl status={volume.status} error={volume.error} onVolume={(value) => void volume.setVolume(value)} onMute={() => void volume.toggleMute()} dragging={volume.dragging} />
     {settings.showSystemStats && <SystemStats stats={system.stats} error={system.error} />}
@@ -65,6 +67,7 @@ export function ExpandedNotch({ format, battery, media, mediaError, unreadCount,
       <Chip label="Timer" value={timer ? countdown(timer.remainingMs) : "Set"} live={!!timer && !timer.paused} onClick={onTimer} />
       <Chip label="Next task" value={next?.scheduledAt ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(next.scheduledAt) : "Today"} onClick={onToday} />
     </div>
+    <QuickToggles />
     <nav className="obsidian-dock" aria-label="Nutch tools">
       <DockButton icon="notes" label="Notes" onClick={onNotes} />
       <DockButton icon="planner" label="Planner" onClick={onPlanner} />

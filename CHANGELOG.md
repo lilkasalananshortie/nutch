@@ -4,6 +4,10 @@ All notable changes to Nutch are documented here.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+See `release/v0.6.0/RELEASE-NOTES.md`. Obsidian UI, Shelf with stash and clipboard bank, Claude Code and Codex activity, Windows notifications, privacy dots, downloads, meetings, visualizer, lyrics, quick toggles, fullscreen hiding, and a dormant auto-updater.
+
 ### Added
 
 - Versioned JSON backup export/restore for Settings, Notes, and Planner with validation and atomic writes.

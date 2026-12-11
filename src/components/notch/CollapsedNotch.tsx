@@ -1,7 +1,8 @@
 import { BatteryStatus } from "../BatteryStatus";
 import { Clock } from "../Clock";
+import { AgentGlyph } from "../ui/AgentGlyph";
 import { chooseSlots } from "./idleSlots";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
 import { agentName } from "../../hooks/useAgentActivity";
 import type { AgentSession, AppSettings, Presence, BatteryStatus as Battery, MediaStatus } from "../../lib/native";
 import type { LiveActivity } from "../../stores/liveActivity";
@@ -17,15 +18,17 @@ function CompactMedia({ media, privacyMode }: { media: MediaStatus; privacyMode:
   </div>;
 }
 
+const SOURCE_ICONS: Record<string, IconName> = { download: "download", meeting: "today", notification: "notifications" };
+
 function ActivityLabel({ activity, privacyMode }: { activity: LiveActivity; privacyMode: boolean }) {
-  return <>{activity.source === "download" || activity.source === "meeting" ? <span className="activity-icon"><Icon name={activity.source === "meeting" ? "today" : "download"} size="small" /></span> : <span className="context-mark" />}<span className="collapsed-activity"><strong>{privacyMode ? "Activity" : activity.title}</strong>{activity.detail && !privacyMode && <small>{activity.detail}</small>}</span></>;
+  return <>{activity.source && SOURCE_ICONS[activity.source] ? <span className="activity-icon"><Icon name={SOURCE_ICONS[activity.source]} size="small" /></span> : <span className="context-mark" />}<span className="collapsed-activity"><strong>{privacyMode ? (activity.source === "notification" ? "New notification" : "Activity") : activity.title}</strong>{activity.detail && !privacyMode && <small>{activity.detail}</small>}</span></>;
 }
 
 function AgentChip({ agents, onAgent }: { agents: AgentSession[]; onAgent: (id: string) => void }) {
   const waiting = agents.find((a) => a.state === "waiting");
   const lead = waiting ?? agents[0];
   const label = waiting ? `${agentName(waiting.agent)} needs you` : agents.length === 1 ? agentName(lead.agent) : `${agents.length} agents`;
-  return <button type="button" className={`agent-chip agent-${agents.length === 1 || waiting ? lead.agent : "many"} ${waiting ? "is-waiting" : ""}`} aria-label={`${label} · ${lead.detail} in ${lead.project}. Open project folder`} title={agents.map((a) => `${agentName(a.agent)} · ${a.project} · ${a.state === "waiting" ? "needs you" : a.detail}`).join("\n")} onClick={(event) => { event.stopPropagation(); onAgent(lead.id); }}>{agents.length === 1 || waiting ? <Icon name={lead.agent} size="small" /> : <span className="agent-icons"><Icon name="claude" size="small" /><Icon name="codex" size="small" /></span>}<span>{label}</span></button>;
+  return <button type="button" className={`agent-chip agent-${agents.length === 1 || waiting ? lead.agent : "many"} ${waiting ? "is-waiting" : ""}`} aria-label={`${label} · ${lead.detail} in ${lead.project}. Open project folder`} title={agents.map((a) => `${agentName(a.agent)} · ${a.project} · ${a.state === "waiting" ? "needs you" : a.detail}`).join("\n")} onClick={(event) => { event.stopPropagation(); onAgent(lead.id); }}>{agents.length === 1 || waiting ? <AgentGlyph agent={lead.agent} animate={!waiting} /> : <span className="agent-icons"><AgentGlyph agent="claude" /><AgentGlyph agent="codex" /></span>}<span>{label}</span></button>;
 }
 
 export function CollapsedNotch({ format, battery, unreadCount, activity, media, agents, onAgent, privacy, minimalIdle, privacyMode }: { format: AppSettings["timeFormat"]; battery: Battery | null; unreadCount: number; activity: LiveActivity | null; media: MediaStatus | null; agents: AgentSession[]; onAgent: (id: string) => void; privacy: Presence; minimalIdle: boolean; privacyMode: boolean }) {

@@ -18,12 +18,13 @@ const CAPTURE = { width: 420, height: 390 };
 const TODAY = { width: 420, height: 600 };
 const SHELF = { width: 440, height: 560 };
 
-export function useNotchGeometry(expanded: boolean, view: NotchView, topOffset: number, monitorId: string, displayStyle: "notch" | "island", collapsedWidth: number, showMedia: boolean, showSystemStats: boolean) {
+export function useNotchGeometry(expanded: boolean, view: NotchView, topOffset: number, monitorId: string, displayStyle: "notch" | "island", collapsedWidth: number, showMedia: boolean, showSystemStats: boolean, showLyrics = false) {
   const current = useRef(COLLAPSED_IDLE);
   const generation = useRef(0);
 
   useEffect(() => {
-    const expandedHeight = 288 + (showMedia ? 202 : 0) + (showSystemStats ? 86 : 0);
+    // 44: quick toggles row; 20: lyric line.
+    const expandedHeight = 332 + (showMedia ? 202 + (showLyrics ? 20 : 0) : 0) + (showSystemStats ? 86 : 0);
     const target = !expanded ? { width: collapsedWidth, height: 52 } : view === "settings" ? SETTINGS : view === "notes" ? NOTES : view === "notifications" ? NOTIFICATIONS : view === "planner" ? PLANNER : view === "search" ? SEARCH : view === "focus" ? FOCUS : view === "timer" ? TIMER : view === "capture" ? CAPTURE : view === "today" ? TODAY : view === "shelf" ? SHELF : view === "onboarding" ? ONBOARDING : view === "diagnostics" ? DIAGNOSTICS : { width: 420, height: expandedHeight };
     const start = current.current;
     const startedAt = performance.now();
@@ -43,7 +44,7 @@ export function useNotchGeometry(expanded: boolean, view: NotchView, topOffset: 
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [expanded, view, topOffset, monitorId, displayStyle, collapsedWidth, showMedia, showSystemStats]);
+  }, [expanded, view, topOffset, monitorId, displayStyle, collapsedWidth, showMedia, showSystemStats, showLyrics]);
 
   useEffect(() => {
     const appWindow = getCurrentWindow();

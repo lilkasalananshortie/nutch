@@ -743,12 +743,10 @@ input[type="range"]::-webkit-slider-thumb { width: 16px; height: 16px; margin-to
 .agent-chip.agent-claude { background: rgba(217,119,87,.14); color: #f0a184; }
 .agent-chip.agent-claude::after { background: linear-gradient(100deg, transparent 30%, rgba(240,161,132,.25) 50%, transparent 70%); }
 .agent-chip .nutch-icon { width: 14px; height: 14px; animation: agent-pulse 1.6s ease-in-out infinite; }
-.agent-chip.agent-claude .nutch-icon { animation-name: agent-turn; animation-duration: 6s; animation-timing-function: linear; }
 .agent-icons { display: flex; gap: 2px; }
 .agent-strip { display: flex; flex-wrap: wrap; gap: 6px; }
 .agent-strip .agent-chip { height: 30px; padding: 0 12px 0 9px; }
 .agent-strip .agent-chip small { color: var(--nutch-text-muted); font-size: 10px; font-weight: 500; }
-@keyframes agent-turn { to { transform: rotate(360deg); } }
 @keyframes agent-pulse { 50% { opacity: .55; transform: scale(.86); } }
 @keyframes agent-shimmer { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .agent-chip .nutch-icon { animation: none; } .agent-chip::after { display: none; } }
@@ -781,3 +779,38 @@ button.agent-chip:hover { filter: brightness(1.2); }
 .notch-shell.is-drop-target { border-color: var(--nutch-accent); box-shadow: 0 0 0 2px rgba(200,241,105,.5), 0 18px 44px rgba(0,0,0,.55); }
 @media (prefers-reduced-motion: reduce) { .activity-icon { animation: none; } }
 .media-card.media-hero[style*="--art-tint"] { background: linear-gradient(160deg, var(--art-tint) 0%, var(--nutch-surface) 78%); transition: background 600ms ease; }
+
+/* Agent glyphs: Claude's cycling star, Codex's blinking prompt cursor. No spinning. */
+.agent-glyph { width: 14px; height: 14px; flex: none; display: inline-grid; place-items: center; }
+.agent-glyph-claude { font-family: "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 15px; line-height: 1; font-weight: 400; }
+.agent-strip .agent-glyph { width: 16px; height: 16px; }
+.agent-strip .agent-glyph-claude { font-size: 17px; }
+.agent-glyph-codex.is-live .codex-cursor { animation: codex-blink 1.05s steps(1) infinite; }
+@keyframes codex-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .agent-glyph-codex .codex-cursor { animation: none; } }
+
+/* Settings: profile on its own line, muted apps */
+.setting-row.profile-row { flex-direction: column; align-items: stretch; gap: 10px; }
+.profile-row .profile-segmented { display: grid; grid-template-columns: repeat(5, 1fr); max-width: none; flex-wrap: nowrap; }
+.profile-row .profile-segmented button { padding-inline: 2px; font-size: 11px; }
+.setting-row.muted-apps { flex-direction: column; align-items: stretch; gap: 8px; }
+.muted-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.muted-chip { border: 0; border-radius: 10px; padding: 5px 9px; background: var(--nutch-surface-hover); color: var(--nutch-text-secondary); font: inherit; font-size: 11px; cursor: pointer; }
+.mute-app { margin-left: 6px; border: 0; border-radius: 8px; padding: 2px 7px; background: transparent; color: var(--nutch-text-muted); font: inherit; font-size: 10px; cursor: pointer; }
+.mute-app:hover { background: var(--nutch-surface-hover); color: var(--nutch-text-primary); }
+
+/* Media visualizer and lyric line */
+.media-eyebrow { display: inline-flex; align-items: center; gap: 7px; }
+.media-visualizer { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.media-visualizer i { width: 2.5px; height: 11px; border-radius: 2px; background: var(--nutch-accent); transform-origin: bottom; transition: transform 90ms linear; }
+.media-lyric { margin-top: 4px; color: var(--nutch-text-primary); font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .media-visualizer { display: none; } }
+
+/* Quick toggles: Wi-Fi, Bluetooth, Do Not Disturb */
+.quick-toggles { display: flex; gap: 8px; }
+.quick-toggle { flex: 1; height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 12px; background: var(--nutch-surface); box-shadow: var(--nutch-glass-edge); color: var(--nutch-text-secondary); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.quick-toggle:hover { background: var(--nutch-surface-hover); }
+.quick-toggle i { width: 7px; height: 7px; border-radius: 50%; background: var(--nutch-text-muted); }
+.quick-toggle.is-on { color: var(--nutch-text-primary); }
+.quick-toggle.is-on i { background: var(--nutch-accent); box-shadow: 0 0 6px rgba(200,241,105,.6); }
+.quick-toggle:disabled { opacity: .6; cursor: progress; }
