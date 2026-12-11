@@ -1,5 +1,6 @@
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { DEFAULT_SETTINGS, native, type AppSettings } from "../lib/native";
 
 interface SettingsContextValue {
@@ -27,6 +28,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       if (stored.status === "rejected") setError("Settings could not be loaded; safe defaults are active.");
     });
     return () => { active = false; };
+  }, []);
+
+  // Another Nutch window (the idle-bar customizer) saved settings.
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    void listen<AppSettings>("settings-changed", ({ payload }) => setSettings((current) => ({ ...DEFAULT_SETTINGS, ...payload, launchAtStartup: current.launchAtStartup }))).then((fn) => { unlisten = fn; }).catch(() => undefined);
+    return () => unlisten?.();
   }, []);
 
   const update = useCallback(async (patch: Partial<AppSettings>) => {

@@ -2,7 +2,10 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Capability for the main window",
-  "windows": ["main"],
+  "windows": [
+    "main",
+    "customize"
+  ],
   "permissions": [
     "core:default",
     "autostart:allow-enable",
@@ -12,6 +15,8 @@
     "dialog:default",
     "global-shortcut:default",
     "drag:default",
-    "updater:default"
+    "updater:default",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging"
   ]
 }

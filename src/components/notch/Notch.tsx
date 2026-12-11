@@ -163,8 +163,11 @@ export function Notch() {
     return () => { active = false; window.clearInterval(timer); };
   }, []);
   useEffect(() => { void native.setFullscreenHide(settings.fullscreenBehavior === "hide").catch(() => undefined); }, [settings.fullscreenBehavior]);
-  const minimalIdle = settings.minimalIdleMode || (presence.fullscreen && settings.fullscreenBehavior === "minimal");
-  const collapsedWidth = minimalIdle ? 220 : media.media?.available || agents.length > 0 ? 360 : battery?.available || unreadCount > 0 || activity ? 248 : 220;
+  // Minimal idle (or a fullscreen app in minimal mode) keeps the clock plus agents and alerts.
+  const quietIdle = settings.minimalIdleMode || (presence.fullscreen && settings.fullscreenBehavior === "minimal");
+  const idle = { media: settings.idleMedia && !quietIdle, agents: settings.idleAgents, focusTimer: settings.idleFocusTimer && !quietIdle, battery: settings.idleBattery && !quietIdle, unread: settings.idleUnread && !quietIdle };
+  const wide = (idle.media && media.media?.available) || (idle.agents && agents.length > 0) || (activity !== null && activity.priority >= 70);
+  const collapsedWidth = wide ? 360 : (idle.battery && battery?.available) || (idle.unread && unreadCount > 0) || activity || presence.microphone.length > 0 || presence.camera.length > 0 ? 248 : 220;
   useNotchGeometry(expanded, view, settings.topOffset, settings.monitorId, settings.displayStyle, collapsedWidth, settings.showMedia && (media.media?.available || media.error), settings.showSystemStats, settings.showLyrics);
 
   const cancelCollapse = useCallback(() => window.clearTimeout(collapseTimer.current), []);
@@ -268,8 +271,8 @@ export function Notch() {
     return () => { active = false; void unregister("Alt+Space").catch(() => undefined); void unregister("Alt+N").catch(() => undefined); void unregister("Alt+S").catch(() => undefined); };
   }, []);
 
-  return <main className={`notch-shell ${expanded ? "expanded" : "collapsed"} view-${view} display-${settings.displayStyle} ${ready ? "ready" : ""} ${dropping ? "is-drop-target" : ""}`} onMouseEnter={() => { cancelCollapse(); handleEnter(); }} onMouseLeave={() => { if (view === "main") collapseSoon(); }} onClick={handleClick} onWheel={onWheel} aria-label="Nutch system controls">
-    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} agents={agents} onAgent={openAgent} privacy={settings.showPrivacyDots ? presence : { ...presence, microphone: [], camera: [] }} minimalIdle={minimalIdle} privacyMode={settings.privacyMode} />}
+  return <main className={`notch-shell ${expanded ? "expanded" : "collapsed"} view-${view} display-${settings.displayStyle} ${ready ? "ready" : ""} ${dropping ? "is-drop-target" : ""}`} onMouseEnter={() => { cancelCollapse(); handleEnter(); }} onMouseLeave={() => { if (view === "main") collapseSoon(); }} onClick={handleClick} onContextMenu={(event) => { event.preventDefault(); void native.openCustomizer().catch(() => undefined); }} onWheel={onWheel} aria-label="Nutch system controls. Right-click to customize the idle bar">
+    {!expanded && <CollapsedNotch format={settings.timeFormat} battery={battery} unreadCount={unreadCount} activity={activity} media={media.media} agents={agents} onAgent={openAgent} privacy={settings.showPrivacyDots ? presence : { ...presence, microphone: [], camera: [] }} idle={idle} privacyMode={settings.privacyMode} />}
     {expanded && view === "main" && <ExpandedNotch format={settings.timeFormat} battery={battery} media={media.media} mediaError={media.error} unreadCount={unreadCount} onVolumeActivity={onVolumeActivity} onMediaControl={(action) => void media.control(action)} onSettings={() => openView("settings")} onNotes={() => openView("notes")} onNotifications={() => openView("notifications")} onPlanner={() => openView("planner")} onSearch={() => openView("search")} onFocus={() => openView("focus")} onTimer={() => openView("timer")} plannerItems={planner.items} agents={agents} onAgent={openAgent} onToday={() => openView("today")} onShelf={() => { setShelfTab("screenshots"); openView("shelf"); }} />}
     {expanded && view === "settings" && <SettingsPanel onBack={() => setView("main")} onSetup={() => openView("onboarding")} onDiagnostics={() => openView("diagnostics")} />}
     {expanded && view === "onboarding" && <Onboarding onComplete={() => { setView("main"); setExpanded(false); }} />}

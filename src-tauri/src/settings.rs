@@ -4,7 +4,7 @@ use std::{
     path::PathBuf,
     time::{SystemTime, UNIX_EPOCH},
 };
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -36,6 +36,11 @@ pub struct AppSettings {
     idle_notifications: bool,
     show_visualizer: bool,
     show_lyrics: bool,
+    idle_media: bool,
+    idle_agents: bool,
+    idle_focus_timer: bool,
+    idle_battery: bool,
+    idle_unread: bool,
 }
 
 impl Default for AppSettings {
@@ -69,6 +74,11 @@ impl Default for AppSettings {
             show_visualizer: true,
             // Off by default: lyrics send the song title to lrclib.net.
             show_lyrics: false,
+            idle_media: true,
+            idle_agents: true,
+            idle_focus_timer: true,
+            idle_battery: true,
+            idle_unread: true,
         }
     }
 }
@@ -145,5 +155,8 @@ pub fn save_settings(app: AppHandle, mut settings: AppSettings) -> Result<(), St
     fs::write(&temporary, json)
         .map_err(|error| format!("Unable to write Nutch settings: {error}"))?;
     fs::rename(&temporary, &path)
-        .map_err(|error| format!("Unable to commit Nutch settings: {error}"))
+        .map_err(|error| format!("Unable to commit Nutch settings: {error}"))?;
+    // Keep the bar and the customizer window in step.
+    let _ = app.emit("settings-changed", &settings);
+    Ok(())
 }

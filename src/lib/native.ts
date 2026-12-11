@@ -140,6 +140,11 @@ export interface AppSettings {
   idleNotifications: boolean;
   showVisualizer: boolean;
   showLyrics: boolean;
+  idleMedia: boolean;
+  idleAgents: boolean;
+  idleFocusTimer: boolean;
+  idleBattery: boolean;
+  idleUnread: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -170,6 +175,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   idleNotifications: true,
   showVisualizer: true,
   showLyrics: false,
+  idleMedia: true,
+  idleAgents: true,
+  idleFocusTimer: true,
+  idleBattery: true,
+  idleUnread: true,
 };
 
 export const native = {
@@ -210,6 +220,7 @@ export const native = {
   audioPeak: () => invoke<number>("get_audio_peak"),
   radios: () => invoke<{ kind: "wifi" | "bluetooth"; on: boolean }[]>("get_radios"),
   setRadio: (kind: "wifi" | "bluetooth", on: boolean) => invoke<{ kind: "wifi" | "bluetooth"; on: boolean }[]>("set_radio", { kind, on }),
+  openCustomizer: () => invoke<void>("open_customizer"),
   agentActivity: () => invoke<AgentSession[]>("get_agent_activity"),
   agentUsage: (since: string) => invoke<AgentUsage>("get_agent_usage", { since }),
   windowsNotifications: () => invoke<{ source: "api" | "database"; items: WindowsNotification[] }>("get_windows_notifications"),

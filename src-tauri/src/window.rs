@@ -210,3 +210,26 @@ pub fn list_monitors(window: WebviewWindow) -> Result<Vec<DisplayInfo>, String> 
         })
         .collect())
 }
+
+/// The idle-bar customizer: a separate window centered on the screen.
+#[tauri::command]
+pub fn open_customizer(app: tauri::AppHandle) -> Result<(), String> {
+    use tauri::Manager;
+    if let Some(window) = app.get_webview_window("customize") {
+        let _ = window.show();
+        return window.set_focus().map_err(|error| error.to_string());
+    }
+    tauri::WebviewWindowBuilder::new(&app, "customize", tauri::WebviewUrl::App("index.html?view=customize".into()))
+        .title("Customize idle bar")
+        .inner_size(600.0, 640.0)
+        .center()
+        .decorations(false)
+        .transparent(true)
+        .shadow(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .build()
+        .map(|_| ())
+        .map_err(|error| format!("Unable to open the customizer: {error}"))
+}

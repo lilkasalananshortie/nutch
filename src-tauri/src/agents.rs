@@ -393,3 +393,13 @@ mod tests {
         assert!(!codex_turn_state(&finished).unwrap().running);
     }
 }
+
+#[cfg(all(test, windows))]
+mod live {
+    #[test]
+    #[ignore = "reads this PC's agent transcripts"]
+    fn lists_live_sessions() {
+        let home = std::path::PathBuf::from(std::env::var("USERPROFILE").unwrap());
+        for session in super::agent_sessions(&home, None) { println!("live={session:?}"); }
+    }
+}

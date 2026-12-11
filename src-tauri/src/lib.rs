@@ -33,7 +33,7 @@ use settings::{load_settings, save_settings};
 use shelf::{active_downloads, list_recent_files, open_file, save_paste, stash_files};
 use system_notifications::get_windows_notifications;
 use tauri::Manager;
-use window::{list_monitors, reposition_notch, set_notch_geometry};
+use window::{list_monitors, reposition_notch, set_notch_geometry, open_customizer};
 
 #[tauri::command]
 fn quit_nutch(app: tauri::AppHandle) {
@@ -106,6 +106,7 @@ pub fn run() {
             get_agent_activity,
             open_agent_project,
             get_presence,
+            open_customizer,
             next_meeting,
             get_audio_peak,
             get_radios,

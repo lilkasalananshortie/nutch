@@ -9,7 +9,7 @@ import { DEFAULT_SETTINGS, native, type DisplayInfo } from "../lib/native";
 import { useSettings } from "../stores/settings";
 import { useNotifications } from "../stores/notifications";
 
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (checked: boolean) => void; label: string }) {
   return <button type="button" role="switch" aria-label={label} aria-checked={checked} className={`toggle ${checked ? "on" : ""}`} onClick={() => onChange(!checked)}><span /></button>;
 }
 
@@ -88,7 +88,7 @@ export function SettingsPanel({ onBack, onSetup, onDiagnostics }: { onBack: () =
         <div className="setting-row"><span><strong>Hover to expand</strong><small>Open when pointer enters</small></span><Toggle label="Hover to expand" checked={settings.hoverToExpand} onChange={(value) => { if (value || settings.clickToExpand) void update({ hoverToExpand: value }); }} /></div>
         <div className="setting-row"><span><strong>Click to expand</strong><small>Open with a click</small></span><Toggle label="Click to expand" checked={settings.clickToExpand} onChange={(value) => { if (value || settings.hoverToExpand) void update({ clickToExpand: value }); }} /></div>
         <div className="setting-row"><span><strong>Wheel volume</strong><small>Scroll over collapsed Nutch</small></span><Toggle label="Mouse wheel volume" checked={settings.mouseWheelVolume} onChange={(value) => void update({ mouseWheelVolume: value })} /></div>
-        <div className="setting-row"><span><strong>Minimal idle</strong><small>Keep only the clock when idle</small></span><Toggle label="Minimal idle mode" checked={settings.minimalIdleMode} onChange={(value) => void update({ minimalIdleMode: value })} /></div>
+        <div className="setting-row"><span><strong>Idle bar</strong><small>Choose what shows when Nutch is closed · or right-click the bar</small></span><button className="secondary-button" onClick={() => void native.openCustomizer().catch(() => undefined)}>Customize</button></div>
         <div className="setting-row"><span><strong>Do not disturb</strong><small>Suppress routine live activity feedback</small></span><Toggle label="Do not disturb" checked={settings.doNotDisturb} onChange={(value) => void update({ doNotDisturb: value })} /></div>
       <div className="setting-row"><span><strong>Presentation mode</strong><small>Keep routine alerts quiet while presenting</small></span><Toggle label="Presentation mode" checked={settings.presentationMode} onChange={(value) => void update({ presentationMode: value })} /></div>
         <div className="setting-row"><span><strong>Privacy mode</strong><small>Hide song and activity titles on the surface</small></span><Toggle label="Privacy mode" checked={settings.privacyMode} onChange={(value) => void update({ privacyMode: value })} /></div>
