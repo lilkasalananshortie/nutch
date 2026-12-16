@@ -830,3 +830,21 @@ button.agent-chip:hover { filter: brightness(1.2); }
 .customizer-groups { min-height: 0; overflow-y: auto; display: grid; gap: 12px; padding-right: 4px; }
 .customizer-groups h2 { margin: 0 0 4px; color: var(--nutch-text-muted); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .customizer-groups .setting-row { padding: 8px 0; }
+
+
+/* Layout fixes: nothing squeezes, long lists scroll, chips fit their column */
+.collapsed-content { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.collapsed-status { min-width: 0; }
+.collapsed-status .agent-chip { min-width: 0; max-width: 100%; }
+.agent-chip > span:not(.agent-glyph) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.expanded-content.obsidian-surface { overflow-y: auto; scrollbar-width: none; }
+.obsidian-surface > * { flex-shrink: 0; }
+.agent-strip { flex-direction: column; gap: 6px; }
+.agent-strip .agent-chip { width: 100%; box-sizing: border-box; justify-content: flex-start; }
+.agent-strip .agent-chip > span:not(.agent-glyph) { flex: 1 1 auto; text-align: left; }
+.agent-strip .agent-chip small { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.settings-panel { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3b3b40 transparent; }
+.setting-row .secondary-button { width: auto; flex: none; padding: 7px 14px; font-size: 12px; }
+.notification-panel { display: flex; flex-direction: column; }
+.notification-panel > .notification-list, .notification-list.shelf-body { flex: 1; min-height: 0; height: auto; }
+.collapsed-time { width: auto; min-width: 82px; white-space: nowrap; }

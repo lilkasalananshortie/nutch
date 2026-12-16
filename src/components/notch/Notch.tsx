@@ -43,7 +43,7 @@ export function Notch() {
   const planner = usePlanner();
   const focus = useFocus();
   const timer = useTimer();
-  const { current: activity, push, upsert, remove } = useLiveActivity();
+  const { current: activity, activities, push, upsert, remove } = useLiveActivity();
   const { notifications, unreadCount, addNotification } = useNotifications();
   const [expanded, setExpanded] = useState(false);
   const [view, setView] = useState<NotchView>("main");
@@ -168,7 +168,7 @@ export function Notch() {
   const idle = { media: settings.idleMedia && !quietIdle, agents: settings.idleAgents, focusTimer: settings.idleFocusTimer && !quietIdle, battery: settings.idleBattery && !quietIdle, unread: settings.idleUnread && !quietIdle };
   const wide = (idle.media && media.media?.available) || (idle.agents && agents.length > 0) || (activity !== null && activity.priority >= 70);
   const collapsedWidth = wide ? 360 : (idle.battery && battery?.available) || (idle.unread && unreadCount > 0) || activity || presence.microphone.length > 0 || presence.camera.length > 0 ? 248 : 220;
-  useNotchGeometry(expanded, view, settings.topOffset, settings.monitorId, settings.displayStyle, collapsedWidth, settings.showMedia && (media.media?.available || media.error), settings.showSystemStats, settings.showLyrics);
+  useNotchGeometry(expanded, view, settings.topOffset, settings.monitorId, settings.displayStyle, collapsedWidth, settings.showMedia && (media.media?.available || media.error), settings.showSystemStats, settings.showLyrics, agents.length + (activities.length > 1 ? 1 : 0));
 
   const cancelCollapse = useCallback(() => window.clearTimeout(collapseTimer.current), []);
   const collapseSoon = useCallback((delay = 650) => {

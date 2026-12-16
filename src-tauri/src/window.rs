@@ -7,7 +7,7 @@ use std::sync::Once;
 const MIN_WIDTH: f64 = 200.0;
 const MAX_WIDTH: f64 = 460.0;
 const MIN_HEIGHT: f64 = 48.0;
-const MAX_HEIGHT: f64 = 640.0;
+const MAX_HEIGHT: f64 = 720.0;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
